@@ -17,6 +17,8 @@ export function detectWebGL(): boolean {
  * @returns True on a low-power device.
  */
 export function isLowPower(): boolean {
+  // `?tier=low` forces the light room, to test it on a fast machine.
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('tier') === 'low') return true;
   const cores = typeof navigator === 'undefined' ? 8 : navigator.hardwareConcurrency || 8;
   const memory = typeof navigator === 'undefined' ? 8 : (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
   return cores <= 4 || memory <= 2;
