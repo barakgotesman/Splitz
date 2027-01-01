@@ -95,6 +95,39 @@ export function hasMoveOn(board: readonly Cell[], player: Player): boolean {
 }
 
 /**
+ * Tells whether a move is legal for a player on a board.
+ * @param board - Row-major cells.
+ * @param player - Seat making the move.
+ * @param move - Move to check.
+ * @returns True when the origin is the player's, the target is empty and the distance is 1 or 2.
+ */
+export function isLegalMoveOn(board: readonly Cell[], player: Player, move: Move): boolean {
+  return (
+    inBounds(move.from) &&
+    inBounds(move.to) &&
+    board[indexOf(move.from)] === player &&
+    board[indexOf(move.to)] === 'empty' &&
+    [1, 2].includes(distance(move.from, move.to))
+  );
+}
+
+/**
+ * Checks the end conditions that do not depend on who can move: no empty square,
+ * a player with no pieces, or the no-split limit reached.
+ * @param board - Row-major cells.
+ * @param movesSinceSplit - Consecutive turns (or rounds) without a split.
+ * @returns True when the match must end.
+ */
+export function matchEnded(board: readonly Cell[], movesSinceSplit: number): boolean {
+  return (
+    !board.includes('empty') ||
+    countPieces(board, 'p1') === 0 ||
+    countPieces(board, 'p2') === 0 ||
+    movesSinceSplit >= NO_SPLIT_LIMIT
+  );
+}
+
+/**
  * Flips every enemy piece adjacent (8 directions) to a destination.
  * Exported separately so modifiers can convert from a snapshot.
  * @param board - Row-major cells; not mutated.
@@ -167,11 +200,7 @@ export function resolveTurn(
   movesSinceSplit: number,
 ): GameState {
   const next = opponentOf(mover);
-  const over =
-    !board.includes('empty') ||
-    countPieces(board, 'p1') === 0 ||
-    countPieces(board, 'p2') === 0 ||
-    movesSinceSplit >= NO_SPLIT_LIMIT;
+  const over = matchEnded(board, movesSinceSplit);
   const base = { board, turn, movesSinceSplit };
   if (over) return { ...base, current: next, passedPlayer: null, outcome: scoreBoard(board) };
   if (hasMoveOn(board, next)) return { ...base, current: next, passedPlayer: null, outcome: null };
@@ -189,13 +218,7 @@ export function resolveTurn(
  */
 export function applyMove(state: GameState, move: Move): GameState {
   if (state.outcome) throw new Error('Match is over');
-  const legal =
-    inBounds(move.from) &&
-    inBounds(move.to) &&
-    state.board[indexOf(move.from)] === state.current &&
-    state.board[indexOf(move.to)] === 'empty' &&
-    [1, 2].includes(distance(move.from, move.to));
-  if (!legal) throw new Error('Illegal move');
+  if (!isLegalMoveOn(state.board, state.current, move)) throw new Error('Illegal move');
 
   const kind = moveKind(move);
   const placed = [...state.board];
