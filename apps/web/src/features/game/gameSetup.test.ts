@@ -74,13 +74,14 @@ describe('result state', () => {
       outcome: { winner: 'p1', p1: 30, p2: 19 },
       modifier: game.modifier,
       board: game.board,
+      seed: 7,
     });
     expect(parseResultState(JSON.parse(JSON.stringify(state)))).toEqual(state);
   });
 
   it('rejects unresolved or broken result state', () => {
     expect(parseResultState(null)).toBeNull();
-    expect(parseResultState({ config: cpu, outcome: { winner: 'p1', p1: 1, p2: 0 }, modifier: 'random', board: 'gates' })).toBeNull();
-    expect(parseResultState({ config: cpu, outcome: { winner: 'x', p1: 1, p2: 0 }, modifier: 'fog', board: 'gates' })).toBeNull();
+    expect(parseResultState({ config: cpu, outcome: { winner: 'p1', p1: 1, p2: 0 }, modifier: 'random', board: 'gates', seed: 1 })).toBeNull();
+    expect(parseResultState({ config: cpu, outcome: { winner: 'x', p1: 1, p2: 0 }, modifier: 'fog', board: 'gates', seed: 1 })).toBeNull();
   });
 });

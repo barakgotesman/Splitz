@@ -96,7 +96,7 @@ export function resolveGame(config: GameConfig, seed: number = Date.now()): Reso
  * @returns The state to pass to `/result`.
  */
 export function buildResultState(game: ResolvedGame, outcome: Outcome): ResultState {
-  return { config: game.config, outcome, modifier: game.modifier, board: game.board };
+  return { config: game.config, outcome, modifier: game.modifier, board: game.board, seed: game.seed };
 }
 
 /**
@@ -111,13 +111,15 @@ export function parseResultState(state: unknown): ResultState | null {
   const outcome = outcomeSchema.safeParse(record.outcome);
   const board = boardSchema.safeParse(record.board);
   const modifier = modifierSchema.safeParse(record.modifier);
-  if (!config || !outcome.success || !board.success || !modifier.success) return null;
+  const seed = z.number().int().safeParse(record.seed);
+  if (!config || !outcome.success || !board.success || !modifier.success || !seed.success) return null;
   if (board.data === RANDOM || modifier.data === RANDOM) return null;
   return {
     config,
     outcome: outcome.data,
     board: board.data as ResultState['board'],
     modifier: modifier.data as ResultState['modifier'],
+    seed: seed.data,
   };
 }
 

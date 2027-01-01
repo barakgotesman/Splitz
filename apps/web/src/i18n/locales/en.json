@@ -187,5 +187,18 @@
   "game.reveal.howWorks": "How {modifier} works",
   "game.reveal.announce": "This match's special rule: {modifier}",
   "game.reveal.enter": "ENTER ARENA",
-  "game.reveal.noneBody": "A regular game: the base rules only, with no special rule."
+  "game.reveal.noneBody": "A regular game: the base rules only, with no special rule.",
+  "result.pageTitle": "SPLITZ - Result",
+  "result.title.win": "YOU WIN!",
+  "result.title.lose": "GAME OVER",
+  "result.title.draw": "DRAW!",
+  "result.title.winner": "{name} WINS!",
+  "result.sub.win": "{name} conquered the 7×7 grid!",
+  "result.sub.lose": "{name} took the arena!",
+  "result.sub.draw": "Nobody took the arena. A perfect tie!",
+  "result.score.heading": "Final score",
+  "result.board": "BOARD",
+  "result.modifier": "SPECIAL RULE",
+  "result.playAgain": "PLAY AGAIN",
+  "result.changeSettings": "CHANGE SETTINGS"
 }
