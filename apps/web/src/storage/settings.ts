@@ -5,18 +5,22 @@ import { readJson, writeJson } from './storage';
 export type Lang = 'en' | 'he';
 
 const SETTINGS_KEY = 'splitz.settings';
-const SETTINGS_VERSION = 1;
+const SETTINGS_VERSION = 2;
 
 const settingsSchema = z.object({
-  version: z.literal(SETTINGS_VERSION),
+  // Version 1 files have no `crtOn`; they still load and the effect defaults to on.
+  version: z.union([z.literal(1), z.literal(SETTINGS_VERSION)]),
   lang: z.enum(['en', 'he']),
   soundOn: z.boolean(),
+  crtOn: z.boolean().default(true),
 });
 
 /** Persisted user preferences. */
 export interface Settings {
   readonly lang: Lang;
   readonly soundOn: boolean;
+  /** Whether the arcade CRT screen effect is shown. */
+  readonly crtOn: boolean;
 }
 
 /**
@@ -34,8 +38,8 @@ function browserLang(): Lang {
  */
 export function loadSettings(): Settings {
   const stored = readJson('local', SETTINGS_KEY, settingsSchema, null);
-  if (stored) return { lang: stored.lang, soundOn: stored.soundOn };
-  return { lang: browserLang(), soundOn: true };
+  if (stored) return { lang: stored.lang, soundOn: stored.soundOn, crtOn: stored.crtOn };
+  return { lang: browserLang(), soundOn: true, crtOn: true };
 }
 
 /**

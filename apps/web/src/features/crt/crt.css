@@ -1,0 +1,188 @@
+/*
+ * CRT screen effect. Values come from crtConfig.ts as --crt-* custom properties.
+ * Only transform and opacity are animated. The overlay never takes pointer events.
+ * Flat layers only: no backdrop-filter, no blur filters, no SVG filters.
+ */
+
+.crt {
+  position: fixed;
+  inset: 0;
+  margin-inline: auto;
+  width: 100%;
+  max-width: var(--crt-column);
+  z-index: var(--crt-z);
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: var(--crt-radius);
+  /* Bezel: a thin lit edge, then the dark cabinet around the screen. Inset shadows are the glass and phosphor glow. */
+  box-shadow:
+    0 0 0 3px var(--crt-bezel-edge),
+    0 0 0 100vmax var(--crt-bezel),
+    inset 0 0 var(--crt-glow-blur) rgba(5, 255, 161, var(--crt-glow-alpha)),
+    inset 0 0 18px rgba(5, 5, 10, var(--crt-inset-alpha));
+}
+
+/* On wide windows the screen floats inside the cabinet with bezel above and below as well. */
+@media (min-width: 560px) {
+  .crt {
+    inset-block: 10px;
+  }
+}
+
+/* Scanlines and vignette share one layer. */
+.crt-tube {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(5, 5, 10, var(--crt-scan-alpha)) 0,
+      rgba(5, 5, 10, var(--crt-scan-alpha)) var(--crt-scan-line),
+      transparent var(--crt-scan-line),
+      transparent var(--crt-scan-period)
+    ),
+    radial-gradient(ellipse at center, transparent var(--crt-vig-stop), rgba(5, 5, 10, var(--crt-vig-alpha)) 100%);
+}
+
+.crt-tube-flicker {
+  animation: crt-flicker var(--crt-flicker-period) steps(1, end) infinite;
+}
+
+@keyframes crt-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  8% {
+    opacity: var(--crt-flicker-min);
+  }
+  11% {
+    opacity: 1;
+  }
+  47% {
+    opacity: 0.97;
+  }
+  50% {
+    opacity: 1;
+  }
+  81% {
+    opacity: var(--crt-flicker-min);
+  }
+  83% {
+    opacity: 0.98;
+  }
+  85% {
+    opacity: 1;
+  }
+}
+
+/* Rolling band: drifts down for part of the period, then rests off-screen. */
+.crt-band {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: var(--crt-band-height);
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(255, 255, 255, var(--crt-band-alpha)) 50%,
+    transparent 100%
+  );
+  transform: translateY(-120%);
+  will-change: transform;
+  animation: crt-roll var(--crt-band-period) linear infinite;
+}
+
+@keyframes crt-roll {
+  0% {
+    transform: translateY(-120%);
+  }
+  55%,
+  100% {
+    transform: translateY(640%);
+  }
+}
+
+/* Power-on: a bright line widens, then the picture opens from the centre line. */
+.crt-shutter {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  background: #05050a;
+  animation: crt-open var(--crt-power-duration) cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+.crt-shutter-top {
+  top: 0;
+  transform-origin: top;
+}
+
+.crt-shutter-bottom {
+  bottom: 0;
+  transform-origin: bottom;
+}
+
+.crt-flash {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - 2px);
+  height: 4px;
+  background: #e8fff6;
+  box-shadow: 0 0 10px 2px rgba(5, 255, 161, 0.8);
+  transform-origin: center;
+  animation: crt-line var(--crt-power-duration) ease-out forwards;
+}
+
+@keyframes crt-open {
+  0%,
+  30% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes crt-line {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  30% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+/* Very subtle red and cyan edge on headlines only (no full-page filter). */
+html[data-crt='on'] h1 {
+  text-shadow:
+    var(--crt-fringe, 1px) 0 0 rgba(255, 0, 70, var(--crt-fringe-alpha, 0.28)),
+    calc(var(--crt-fringe, 1px) * -1) 0 0 rgba(0, 200, 255, var(--crt-fringe-alpha, 0.28));
+}
+
+/* Static layers only for people who prefer less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .crt-band,
+  .crt-shutter,
+  .crt-flash {
+    display: none;
+  }
+  .crt-tube-flicker {
+    animation: none;
+  }
+}
+
+/* Off entirely for more contrast and forced colors. */
+@media (prefers-contrast: more), (forced-colors: active) {
+  .crt {
+    display: none;
+  }
+  html[data-crt='on'] h1 {
+    text-shadow: none;
+  }
+}

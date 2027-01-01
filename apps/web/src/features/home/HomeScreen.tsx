@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Icon, MarqueeHeader, PixelBlob, SoundToggle, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
 import type { TranslationKey } from '../../i18n';
+import { CrtToggle } from '../crt';
 import { useSoundSetting } from './useSoundSetting';
 
 interface ModeLink {
@@ -55,6 +56,7 @@ export function HomeScreen() {
   return (
     <div className="mx-auto w-full max-w-[480px] min-h-screen px-page-margin py-gutter-lg flex flex-col justify-between gap-gutter-md">
       <MarqueeHeader>
+        <CrtToggle />
         <SoundToggle soundOn={soundOn} onToggle={toggleSound} />
       </MarqueeHeader>
 

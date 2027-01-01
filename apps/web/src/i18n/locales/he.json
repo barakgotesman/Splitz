@@ -261,5 +261,8 @@
   "scoreboard.confirm.title": "למחוק את התוצאות?",
   "scoreboard.confirm.body": "הפעולה מוחקת את כל הניצחונות, ההפסדים, התיקו והמשחקים האחרונים ששמרת. אי אפשר לבטל אותה.",
   "scoreboard.confirm.yes": "מחק תוצאות",
-  "scoreboard.confirm.no": "השאר"
+  "scoreboard.confirm.no": "השאר",
+  "crt.toggleOn": "אפקט מסך הארקייד פעיל. לחצו כדי לכבות",
+  "crt.toggleOff": "אפקט מסך הארקייד כבוי. לחצו כדי להפעיל",
+  "crt.description": "מראה של מסך ארקייד ישן: קווי סריקה, זוהר ורעד קל"
 }
