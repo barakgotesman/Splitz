@@ -42,8 +42,11 @@ export const MENU3D_CONFIG = {
   machineLoopGain: 0.2,
   /** Volume of one-shot effects. */
   sfxVolume: 0.8,
-  /** The room's sound level while a destination screen is open (it is never fully silent, so the return feels continuous), and how long the fade takes in seconds. */
-  duck: { level: 0.12, seconds: 0.5 },
+  /**
+   * The room's sound level while a destination screen is open, and how long the fade takes in seconds.
+   * It is fully silent: the screen plays the menu theme, and the room's ambience must never overlap it.
+   */
+  duck: { level: 0, seconds: 0.5 },
   /** Looking around with a finger or mouse. */
   look: {
     /** How far the camera may turn to either side, in radians (about 41 degrees). */
