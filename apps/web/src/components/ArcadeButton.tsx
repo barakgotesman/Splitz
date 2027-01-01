@@ -33,6 +33,8 @@ export interface ArcadeButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonE
   /** When set the button renders as a router link. */
   readonly to?: string;
   readonly className?: string;
+  /** True to opt out of the shared click sound. */
+  readonly silent?: boolean;
   readonly children: ReactNode;
 }
 
@@ -42,19 +44,20 @@ export interface ArcadeButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonE
  * @param props.variant - Visual flavor.
  * @param props.to - Router path; renders a link when set.
  * @param props.className - Extra classes.
+ * @param props.silent - True to opt out of the shared click sound (played by the audio provider).
  * @param props.children - Button content.
  * @returns The button or link element.
  */
-export function ArcadeButton({ variant = 'primary', to, className = '', children, ...rest }: ArcadeButtonProps) {
+export function ArcadeButton({ variant = 'primary', to, className = '', silent = false, children, ...rest }: ArcadeButtonProps) {
   if (to) {
     return (
-      <Link to={to} className={buttonClasses(variant, className)}>
+      <Link to={to} data-sfx={silent ? 'none' : 'tap'} className={buttonClasses(variant, className)}>
         {children}
       </Link>
     );
   }
   return (
-    <button type="button" className={buttonClasses(variant, className)} {...rest}>
+    <button type="button" data-sfx={silent ? 'none' : 'tap'} className={buttonClasses(variant, className)} {...rest}>
       {children}
     </button>
   );

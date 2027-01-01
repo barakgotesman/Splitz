@@ -15,6 +15,7 @@ export function LanguageSwitch() {
     <div
       dir="ltr"
       role="group"
+      data-sfx="toggle"
       aria-label={t('lang.switchLabel')}
       className="inline-flex items-center bg-surface-container-lowest border-2 border-outline rounded shadow-lip-sm overflow-hidden"
     >

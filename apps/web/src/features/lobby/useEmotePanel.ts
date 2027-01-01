@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EmoteId, Player } from '@splitz/shared';
 import { useEmotes, useRoom } from '../../api-client';
 import type { ClientErrorCode } from '../../api-client';
+import { useAudio } from '../../services/audio';
 import { LOBBY_CONFIG } from './config';
 
 /** An emote received from a player, shown for a moment. */
@@ -32,6 +33,7 @@ export interface EmotePanel {
  */
 export function useEmotePanel(): EmotePanel {
   const room = useRoom();
+  const audio = useAudio();
   const [shown, setShown] = useState<readonly ShownEmote[]>([]);
   const [cooling, setCooling] = useState(false);
   const [error, setError] = useState<ClientErrorCode | null>(null);
@@ -60,12 +62,13 @@ export function useEmotePanel(): EmotePanel {
   useEmotes(
     useCallback(
       (event) => {
+        audio.play('emote_pop', { detune: true });
         nextId.current += 1;
         const id = nextId.current;
         setShown((list) => [...list, { id, from: event.from, emote: event.emote }].slice(-LOBBY_CONFIG.emoteMaxShown));
         later(() => setShown((list) => list.filter((item) => item.id !== id)), LOBBY_CONFIG.emoteShowMs);
       },
-      [later],
+      [later, audio],
     ),
   );
 
@@ -73,13 +76,14 @@ export function useEmotePanel(): EmotePanel {
     (emote: EmoteId) => {
       if (cooling) return;
       setError(null);
+      audio.play('emote_pop', { cents: 200 });
       setCooling(true);
       later(() => setCooling(false), LOBBY_CONFIG.emoteCooldownMs);
       void room.sendEmote(emote).then((result) => {
         if (!result.ok) setError(result.code);
       });
     },
-    [cooling, room, later],
+    [cooling, room, later, audio],
   );
 
   return { shown, cooling, error, send };

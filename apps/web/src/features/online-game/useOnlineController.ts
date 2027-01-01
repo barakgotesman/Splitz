@@ -3,12 +3,15 @@ import { actingPlayers, legalMoves, matchOutcome } from '@splitz/shared';
 import type { Action, Card, Coord, Match, Outcome, Player, RoomSnapshot } from '@splitz/shared';
 import type { ClientErrorCode, Result } from '../../api-client';
 import type { BoardScene } from '../../rendering';
+import { useAudio } from '../../services/audio';
+import type { SoundPlayer } from '../../services/audio';
 import { GAME_CONFIG } from '../game/config';
 import { diffEvents, pickNotice } from '../game/events';
 import { IDLE, resolveTap } from '../game/interaction';
 import type { Interaction } from '../game/interaction';
 import { phaseKey } from '../game/useGameController';
 import type { GameController, Notice } from '../game/useGameController';
+import { cardPressCues, outcomeCues, tapCues, transitionCues } from '../game/soundCues';
 import { buildScene, scoresOf, viewOutcome } from '../game/viewModel';
 import type { Scores } from '../game/viewModel';
 import { matchFromView } from './matchFromView';
@@ -55,6 +58,8 @@ export interface OnlineControllerOptions {
   readonly sendAction: (action: Action) => Promise<Result>;
   /** Overrides the notice duration, for tests. */
   readonly noticeMs?: number;
+  /** Plays the sound cues; defaults to the app's audio player. Tests pass a fake. */
+  readonly audio?: SoundPlayer;
 }
 
 const NO_CARDS: Readonly<Record<Card, boolean>> = { shield: false, block: false, double: false };
@@ -69,9 +74,12 @@ const NO_CARDS: Readonly<Record<Card, boolean>> = { shield: false, block: false,
  * @param options.offline - Whether the socket is down.
  * @param options.sendAction - Sends an action.
  * @param options.noticeMs - Notice duration override.
+ * @param options.audio - Sound player override for tests.
  * @returns State to draw and actions to call.
  */
-export function useOnlineController({ snapshot, offline, sendAction, noticeMs }: OnlineControllerOptions): OnlineController {
+export function useOnlineController({ snapshot, offline, sendAction, noticeMs, audio }: OnlineControllerOptions): OnlineController {
+  const appAudio = useAudio();
+  const sound: SoundPlayer = audio ?? appAudio;
   const { view } = snapshot;
   const viewer: Player = snapshot.you.player;
   const blobs = useMemo(() => seatBlobs(snapshot), [snapshot]);
@@ -97,6 +105,15 @@ export function useOnlineController({ snapshot, offline, sendAction, noticeMs }:
     }
   }
 
+  // Sounds come from comparing the previous match with the new one. A snapshot that is not a new
+  // turn (a reconnect, a settings change) has the same key and stays silent, like the notices.
+  const previous = useRef<Match>(match);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = match;
+    if (before !== match && phaseKey(before) !== phaseKey(match)) sound.playCues(transitionCues(before, match, viewer));
+  }, [match, sound, viewer]);
+
   useEffect(() => {
     if (!notice) return undefined;
     const timer = setTimeout(() => setNotice((n) => (n?.id === notice.id ? null : n)), hideMs);
@@ -104,6 +121,12 @@ export function useOnlineController({ snapshot, offline, sendAction, noticeMs }:
   }, [notice, hideMs]);
 
   const outcome: Outcome | null = viewOutcome(view) ?? matchOutcome(match);
+  const jinglePlayed = useRef(false);
+  useEffect(() => {
+    if (!outcome || jinglePlayed.current) return;
+    jinglePlayed.current = true;
+    sound.playCues(outcomeCues(outcome, viewer));
+  }, [outcome, sound, viewer]);
   const playing = snapshot.phase === 'playing' && !outcome;
   const myTurn = playing && actingPlayers(match).includes(viewer);
   const canAct = myTurn && !sending && !offline;
@@ -133,10 +156,13 @@ export function useOnlineController({ snapshot, offline, sendAction, noticeMs }:
       setSending(true);
       void sendAction(action).then((result) => {
         setSending(false);
-        if (!result.ok) setError(result.code);
+        if (!result.ok) {
+          setError(result.code);
+          sound.play('invalid');
+        }
       });
     },
-    [sendAction],
+    [sendAction, sound],
   );
 
   const tapCell = useCallback(
@@ -144,9 +170,10 @@ export function useOnlineController({ snapshot, offline, sendAction, noticeMs }:
       if (!canAct) return;
       const result = resolveTap(match, viewer, interaction, at);
       setInteraction(result.interaction);
+      sound.playCues(tapCues(interaction, result, at));
       if (result.action) send(result.action);
     },
-    [canAct, match, viewer, interaction, send],
+    [canAct, match, viewer, interaction, send, sound],
   );
 
   const pressCard = useCallback(
@@ -157,9 +184,10 @@ export function useOnlineController({ snapshot, offline, sendAction, noticeMs }:
         send({ type: 'card', play: { card: 'double' } });
         return;
       }
+      sound.playCues(cardPressCues(card, interaction.cardMode));
       setInteraction((prev) => (prev.cardMode === card ? IDLE : { selected: null, cardMode: card, choice: null }));
     },
-    [cardsAvailable, send],
+    [cardsAvailable, send, sound, interaction.cardMode],
   );
 
   const lockIn = useCallback(() => {

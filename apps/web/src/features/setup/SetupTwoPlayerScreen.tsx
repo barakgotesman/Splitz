@@ -143,6 +143,7 @@ export function SetupTwoPlayerScreen() {
       <header className="flex items-center justify-between gap-gutter-sm">
         <Link
           to="/"
+          data-sfx="back"
           aria-label={t('setup.backHome')}
           className="min-h-[44px] min-w-[44px] p-gutter-sm bg-surface-container-lowest text-on-surface border-2 border-outline rounded shadow-lip-sm hover:bg-surface-container-high active:translate-y-[2px] active:shadow-lip-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary inline-flex items-center justify-center"
         >

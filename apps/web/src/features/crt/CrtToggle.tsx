@@ -12,6 +12,7 @@ export function CrtToggle() {
   return (
     <button
       type="button"
+      data-sfx="toggle"
       aria-label={crtOn ? t('crt.toggleOn') : t('crt.toggleOff')}
       aria-pressed={crtOn}
       title={t('crt.description')}

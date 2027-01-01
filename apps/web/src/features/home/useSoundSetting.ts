@@ -1,16 +1,15 @@
-import { useCallback, useState } from 'react';
-import { loadSettings, saveSettings } from '../../storage';
+import { useCallback, useSyncExternalStore } from 'react';
+import { getSoundOn, setSoundOn, subscribeSound } from '../../services/audio';
 
 /**
- * Reads and writes the remembered sound on/off preference.
+ * Reads and writes the remembered sound on/off preference, shared by every caller: the audio
+ * player follows the same store, so the toggle mutes music and effects everywhere.
  * @returns The current value and a toggle that persists the change.
  */
 export function useSoundSetting(): { soundOn: boolean; toggleSound: () => void } {
-  const [soundOn, setSoundOn] = useState<boolean>(() => loadSettings().soundOn);
+  const soundOn = useSyncExternalStore(subscribeSound, getSoundOn, () => true);
   const toggleSound = useCallback(() => {
-    const next = !soundOn;
-    setSoundOn(next);
-    saveSettings({ ...loadSettings(), soundOn: next });
-  }, [soundOn]);
+    setSoundOn(!getSoundOn());
+  }, []);
   return { soundOn, toggleSound };
 }
