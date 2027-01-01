@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "build": "npm run build --workspaces --if-present",
-    "start": "node apps/server/dist/server.cjs"
+    "start": "node apps/server/dist/server.cjs",
+    "e2e": "npm run e2e -w @splitz/web"
   },
   "engines": {
     "node": ">=22.19.0"
