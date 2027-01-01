@@ -14,3 +14,9 @@ reference/**/*.jpg
 reference/**/*.jpeg
 reference/**/*.webp
 reference/**/*.gif
+
+# Mobile e2e output
+apps/web/dist-e2e
+apps/web/e2e/screenshots
+apps/web/e2e/audit
+apps/web/e2e/.results
