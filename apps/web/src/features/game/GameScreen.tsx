@@ -110,16 +110,6 @@ function GamePlay({ game, createEngine }: { game: ResolvedGame; createEngine: ()
               {t(MODIFIER_KEYS[game.modifier])}
             </span>
           </div>
-          <div className="flex items-center gap-gutter-sm font-label text-label-sm text-on-surface">
-            <span className="inline-flex items-center gap-1">
-              <span className="w-3 h-3 rounded-full bg-primary border border-outline inline-block" aria-hidden="true" />
-              {t('game.legend.split')}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-3 h-3 rotate-45 bg-tertiary border border-outline inline-block" aria-hidden="true" />
-              {t('game.legend.jump')}
-            </span>
-          </div>
         </div>
       </header>
 
