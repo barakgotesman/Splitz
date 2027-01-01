@@ -1,3 +1,4 @@
+/* eslint-disable jsdoc/require-jsdoc -- the tiny closures inside the in-page measurement are not worth a doc block each */
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
@@ -56,7 +57,9 @@ interface PageMeasure {
 
 /**
  * Measures the page in the browser. It is self-contained because Playwright serializes it.
- * @param args - Minimum tap target side and the CSS scope that holds the controls to check.
+ * @param args - Options of the measurement.
+ * @param args.minTap - Minimum tap target side.
+ * @param args.scope - CSS selector of the element that holds the controls to check.
  * @returns The measurements.
  */
 function measureInPage(args: { minTap: number; scope: string }): PageMeasure {
@@ -235,7 +238,8 @@ export async function auditScreen(
     focusVisible: { pass: focusProblems.length === 0, detail: focusProblems },
     viewportFitCover: { pass: m.viewportFit, detail: [m.viewportFit ? 'present' : 'missing'] },
   };
-  if (!options.mayScroll) {
+  // Only the Game board screens must fit the window; other pages may scroll (their controls stay reachable).
+  if (options.board) {
     checks['fitsWithoutScroll'] = { pass: !m.scrolls, detail: [m.scrolls ? 'page is taller than the window' : 'fits'] };
   }
 
