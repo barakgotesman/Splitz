@@ -187,5 +187,18 @@
   "game.reveal.howWorks": "איך עובד {modifier}",
   "game.reveal.announce": "החוק המיוחד של המשחק: {modifier}",
   "game.reveal.enter": "כניסה לזירה",
-  "game.reveal.noneBody": "משחק רגיל: חוקי הבסיס בלבד, בלי חוק מיוחד."
+  "game.reveal.noneBody": "משחק רגיל: חוקי הבסיס בלבד, בלי חוק מיוחד.",
+  "result.pageTitle": "ספליץ - תוצאה",
+  "result.title.win": "ניצחת!",
+  "result.title.lose": "המשחק נגמר",
+  "result.title.draw": "תיקו!",
+  "result.title.winner": "{name} מנצח!",
+  "result.sub.win": "{name} כבש את לוח ה-7×7!",
+  "result.sub.lose": "{name} השתלט על הזירה!",
+  "result.sub.draw": "אף אחד לא השתלט על הזירה. תיקו מושלם!",
+  "result.score.heading": "התוצאה הסופית",
+  "result.board": "לוח",
+  "result.modifier": "חוק מיוחד",
+  "result.playAgain": "שחק שוב",
+  "result.changeSettings": "שינוי הגדרות"
 }

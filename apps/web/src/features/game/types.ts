@@ -46,4 +46,6 @@ export interface ResultState {
   readonly outcome: Outcome;
   readonly modifier: ModifierId;
   readonly board: BoardId;
+  /** Seed of the match: identifies it, so the Result screen records it only once. */
+  readonly seed: number;
 }
