@@ -1,0 +1,24 @@
+import { Route, Routes } from 'react-router-dom';
+import { ComingSoon } from '../features/ComingSoon';
+
+/**
+ * The route table. Each screen replaces its placeholder as it is built.
+ * @returns The routes element.
+ */
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<ComingSoon />} />
+      <Route path="/how-to-play" element={<ComingSoon />} />
+      <Route path="/setup/cpu" element={<ComingSoon />} />
+      <Route path="/setup/2p" element={<ComingSoon />} />
+      <Route path="/game" element={<ComingSoon />} />
+      <Route path="/result" element={<ComingSoon />} />
+      <Route path="/join" element={<ComingSoon />} />
+      <Route path="/room/:code" element={<ComingSoon />} />
+      <Route path="/lobby" element={<ComingSoon />} />
+      <Route path="/scoreboard" element={<ComingSoon />} />
+      <Route path="*" element={<ComingSoon />} />
+    </Routes>
+  );
+}

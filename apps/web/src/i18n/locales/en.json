@@ -1,0 +1,11 @@
+{
+  "app.name": "SPLITZ",
+  "common.back": "Back",
+  "common.comingSoon": "This screen is coming soon.",
+  "common.home": "Home",
+  "lang.switchLabel": "Language switch",
+  "lang.en": "EN",
+  "lang.he": "עברית",
+  "sound.toggle": "Toggle sound",
+  "error.notFound": "Page not found"
+}
