@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { ComingSoon } from '../features/ComingSoon';
 import { HomeScreen } from '../features/home';
+import { HowToPlayScreen } from '../features/how-to-play';
 
 /**
  * The route table. Each screen replaces its placeholder as it is built.
@@ -10,7 +11,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomeScreen />} />
-      <Route path="/how-to-play" element={<ComingSoon />} />
+      <Route path="/how-to-play" element={<HowToPlayScreen />} />
       <Route path="/setup/cpu" element={<ComingSoon />} />
       <Route path="/setup/2p" element={<ComingSoon />} />
       <Route path="/game" element={<ComingSoon />} />
