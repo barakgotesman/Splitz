@@ -40,3 +40,26 @@ export const POWER_CONFIG = {
   doubleEndgameEmpties: 12,
 } as const;
 
+/** Online room tunables, shared by client and server. */
+export const ROOM_CONFIG = {
+  /** Length of a room code. */
+  codeLength: 5,
+  /** Room code alphabet: no lookalikes (0/O, 1/I). */
+  codeAlphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+  /** How long a disconnected player keeps their seat. */
+  reconnectGraceMs: 60_000,
+  /** A room with no activity for this long is removed. */
+  idleExpiryMs: 30 * 60_000,
+  /** Minimum time between two emotes from one player. */
+  emoteCooldownMs: 2_000,
+  /** Allowed player name length, in characters. */
+  nameMinLength: 1,
+  nameMaxLength: 12,
+} as const;
+
+/** The fixed set of emotes (no free text). The UI maps each id to a locale key. */
+export const EMOTE_IDS = ['gg', 'wow', 'oops', 'nice', 'hurry', 'hello'] as const;
+
+/** One of the fixed emotes. */
+export type EmoteId = (typeof EMOTE_IDS)[number];
+
