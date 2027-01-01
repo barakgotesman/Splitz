@@ -172,6 +172,11 @@ A unit test checks symmetry and that every open square is reachable.
 
 One service: the Node server serves the built web app and the Socket.IO endpoint, so there is one URL and no CORS setup. Reads `PORT`; exposes `/health`. Keep `.env.example` current.
 
+- Use the existing Railway project **"barak-games"**. Do not create a new project.
+- Create a **new service for this game** inside that project. Do not touch, redeploy or change the other services there.
+- If the project is not found or Railway is not connected, stop and ask. Do not create a replacement project.
+- Creating or changing Railway resources and setting variables is outward-facing: confirm with Barak before the first deploy.
+
 ## Sounds
 
 `tools/sounds/generate.py` (numpy + `wave`) synthesizes **all** sounds with a fixed seed into `apps/web/public/sounds/`. No downloaded audio. List and character: see `design.md`. Audio starts only after the first tap; mute is remembered.
