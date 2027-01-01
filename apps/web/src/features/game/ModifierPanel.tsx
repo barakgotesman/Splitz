@@ -6,9 +6,15 @@ import { CardTray } from './CardTray';
 import type { GameController } from './useGameController';
 import { floorTurnsLeft } from './viewModel';
 
+/** The parts of a game controller the panel reads, so a local and an online controller can both drive it. */
+export type ModifierPanelController = Pick<
+  GameController,
+  'match' | 'view' | 'viewer' | 'interaction' | 'canAct' | 'cardsAvailable' | 'pressCard' | 'cancel' | 'lockIn' | 'revealSeat' | 'finishReveal'
+>;
+
 /** Props for `ModifierPanel`. */
 export interface ModifierPanelProps {
-  readonly controller: GameController;
+  readonly controller: ModifierPanelController;
   /** How the screen refers to the opponent in a sentence (for the card count). */
   readonly opponentName: string;
 }
