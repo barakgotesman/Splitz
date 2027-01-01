@@ -25,3 +25,18 @@ export const FLOOR_CONFIG = {
   /** Squares are marked this many moves before they change (one move by each player). */
   warningMoves: 2,
 } as const;
+
+/** Power Cards tunables (AI heuristics). */
+export const POWER_CONFIG = {
+  /** Easy: chance per turn of playing a random available card. */
+  easyPlayChance: 0.15,
+  /** Block the opponent's best square when that move would convert at least this many pieces. */
+  blockMinGain: 3,
+  /** Shield a piece that this many or more opponent moves could convert. */
+  shieldMinExposure: 5,
+  /** Play Double when an extra split would convert at least this many pieces. */
+  doubleMinGain: 2,
+  /** Or play Double once this few empty squares remain (endgame). */
+  doubleEndgameEmpties: 12,
+} as const;
+

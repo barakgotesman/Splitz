@@ -133,15 +133,23 @@ export function matchEnded(board: readonly Cell[], movesSinceSplit: number): boo
  * @param board - Row-major cells; not mutated.
  * @param at - Destination square.
  * @param owner - Player who just moved there.
+ * @param protect - Board indexes that cannot be converted (for example a shielded piece).
  * @returns A new board with neighbours converted.
  */
-export function convertNeighbors(board: readonly Cell[], at: Coord, owner: Player): Cell[] {
+export function convertNeighbors(
+  board: readonly Cell[],
+  at: Coord,
+  owner: Player,
+  protect?: ReadonlySet<number>,
+): Cell[] {
   const next = [...board];
   const enemy = opponentOf(owner);
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -1; dc <= 1; dc++) {
       const n: Coord = { row: at.row + dr, col: at.col + dc };
-      if ((dr !== 0 || dc !== 0) && inBounds(n) && next[indexOf(n)] === enemy) next[indexOf(n)] = owner;
+      if ((dr !== 0 || dc !== 0) && inBounds(n) && next[indexOf(n)] === enemy && !protect?.has(indexOf(n))) {
+        next[indexOf(n)] = owner;
+      }
     }
   }
   return next;
@@ -215,17 +223,22 @@ export function resolveTurn(
  * the board before {@link resolveTurn} runs.
  * @param state - Match state; not mutated.
  * @param move - Move to play.
+ * @param protect - Board indexes that cannot be converted by this move.
  * @returns The new board and the kind of move played.
  * @throws If the match is over or the move is not legal.
  */
-export function boardAfterMove(state: GameState, move: Move): { board: Cell[]; kind: MoveKind } {
+export function boardAfterMove(
+  state: GameState,
+  move: Move,
+  protect?: ReadonlySet<number>,
+): { board: Cell[]; kind: MoveKind } {
   if (state.outcome) throw new Error('Match is over');
   if (!isLegalMoveOn(state.board, state.current, move)) throw new Error('Illegal move');
   const kind = moveKind(move);
   const placed = [...state.board];
   placed[indexOf(move.to)] = state.current;
   if (kind === 'jump') placed[indexOf(move.from)] = 'empty';
-  return { board: convertNeighbors(placed, move.to, state.current), kind };
+  return { board: convertNeighbors(placed, move.to, state.current, protect), kind };
 }
 
 /**
