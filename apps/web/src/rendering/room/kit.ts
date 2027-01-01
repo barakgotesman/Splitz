@@ -5,7 +5,7 @@ import {
   CylinderGeometry,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
+  MeshStandardMaterial,
   NormalBlending,
   PlaneGeometry,
   SphereGeometry,
@@ -26,8 +26,10 @@ export interface TexturedOptions {
 
 /** A small box of tools that builds meshes while remembering everything that needs freeing. */
 export interface Kit {
-  /** A lit flat-shaded material, optionally glowing on its own. */
-  readonly lambert: (color: string, emissive?: string, emissiveIntensity?: number) => MeshLambertMaterial;
+  /** A lit flat-shaded plastic material, optionally glowing on its own. */
+  readonly lambert: (color: string, emissive?: string, emissiveIntensity?: number) => MeshStandardMaterial;
+  /** A lit material with an explicit finish: roughness 0 (glossy) to 1 (matte), metalness 0 (plastic) to 1 (metal). */
+  readonly standard: (color: string, roughness: number, metalness: number, emissive?: string, emissiveIntensity?: number) => MeshStandardMaterial;
   /** An unlit material. */
   readonly basic: (color: string, opacity?: number) => MeshBasicMaterial;
   /** An unlit textured material that supports transparency and additive light. */
@@ -40,6 +42,8 @@ export interface Kit {
   readonly sphere: (radius: number, material: Material) => Mesh;
   /** A plane mesh facing +z. */
   readonly plane: (w: number, h: number, material: Material) => Mesh;
+  /** A mesh with any geometry, cached by key (for shapes the kit has no helper for, like a torus). */
+  readonly shaped: (key: string, make: () => BufferGeometry, material: Material) => Mesh;
   /** Registers a texture to be freed on dispose and returns it. */
   readonly own: <T extends Texture>(texture: T) => T;
   /** Frees every geometry, material and texture the kit made or was handed. */
@@ -92,9 +96,22 @@ export function createKit(): Kit {
   return {
     lambert: (color, emissive, emissiveIntensity = 1) =>
       material(`l:${color}:${emissive ?? ''}:${emissiveIntensity}`, () =>
-        new MeshLambertMaterial({
+        new MeshStandardMaterial({
           color,
           flatShading: true,
+          roughness: 0.55,
+          metalness: 0.08,
+          emissive: new Color(emissive ?? '#000000'),
+          emissiveIntensity,
+        }),
+      ),
+    standard: (color, roughness, metalness, emissive, emissiveIntensity = 1) =>
+      material(`s:${color}:${roughness}:${metalness}:${emissive ?? ''}:${emissiveIntensity}`, () =>
+        new MeshStandardMaterial({
+          color,
+          flatShading: true,
+          roughness,
+          metalness,
           emissive: new Color(emissive ?? '#000000'),
           emissiveIntensity,
         }),
@@ -126,6 +143,7 @@ export function createKit(): Kit {
       new Mesh(geometry(`cyl:${rt}:${rb}:${h}:${segments}`, () => new CylinderGeometry(rt, rb, h, segments)), mat),
     sphere: (r, mat) => new Mesh(geometry(`sph:${r}`, () => new SphereGeometry(r, 10, 8)), mat),
     plane: (w, h, mat) => new Mesh(geometry(`plane:${w}:${h}`, () => new PlaneGeometry(w, h)), mat),
+    shaped: (key, make, mat) => new Mesh(geometry(`x:${key}`, make), mat),
     own: (texture) => {
       textures.add(texture);
       return texture;

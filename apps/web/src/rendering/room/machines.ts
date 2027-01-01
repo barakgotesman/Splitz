@@ -11,6 +11,10 @@ export interface MachineAssets {
   readonly kit: Kit;
   readonly glow: Texture;
   readonly halo: Texture;
+  /** Painted side art of the hero cabinet. */
+  readonly heroSide: Texture;
+  /** CRT glare highlight. */
+  readonly glare: Texture;
 }
 
 /**
@@ -107,10 +111,12 @@ export function buildHeroCabinet(assets: MachineAssets, marquee: Material, scree
   put(g, kit.box(1.3, 0.92, 1.0, body), 0, 0.54, 0);
   put(g, kit.box(1.32, 0.05, 1.02, cherry), 0, 1.0, 0);
   put(g, kit.box(1.32, 0.04, 1.02, gold), 0, 0.13, 0);
-  // Side art: a cherry stripe and a gold pinstripe down each flank.
+  // Side art: a painted design down each flank, a gold pinstripe and bright T-molding on the front edges.
+  const sideMat = kit.textured(assets.heroSide, { fog: true });
   for (const side of [-1, 1]) {
-    put(g, kit.box(0.025, 2.0, 0.26, cherry), side * 0.66, 1.2, 0.18);
-    put(g, kit.box(0.028, 2.0, 0.04, gold), side * 0.66, 1.2, 0.36);
+    put(g, kit.box(0.02, 2.0, 0.82, sideMat), side * 0.66, 1.2, -0.05);
+    put(g, kit.box(0.028, 2.0, 0.03, gold), side * 0.66, 1.2, 0.37);
+    put(g, kit.box(0.04, 1.0, 0.04, kit.basic(C.cherryGlow)), side * 0.655, 0.54, 0.5);
   }
 
   // Control panel: slopes down towards the player.
@@ -121,8 +127,11 @@ export function buildHeroCabinet(assets: MachineAssets, marquee: Material, scree
   put(panel, kit.box(1.3, 0.1, 0.5, kit.lambert('#3A2A7E')), 0, 0, 0);
   put(panel, kit.box(1.3, 0.04, 0.03, gold), 0, 0.03, 0.245);
   addJoystick(panel, kit, -0.3, 0.02, C.cherryGlow);
-  addButton(panel, kit, 0.14, 0.05, C.mint);
-  addButton(panel, kit, 0.34, 0.05, C.gold);
+  addButton(panel, kit, 0.08, 0.08, C.mint);
+  addButton(panel, kit, 0.24, 0.08, C.gold);
+  addButton(panel, kit, 0.4, 0.08, C.cherryGlow);
+  addButton(panel, kit, 0.16, -0.06, C.cobalt);
+  addButton(panel, kit, 0.32, -0.06, C.orange);
 
   // Coin door: a gold plate with a glowing slot.
   put(g, kit.box(0.34, 0.42, 0.03, gold), 0, 0.56, 0.515);
@@ -148,6 +157,11 @@ export function buildHeroCabinet(assets: MachineAssets, marquee: Material, scree
   halo.position.set(cx + nx * 0.02, cy + ny * 0.02, cz + nz * 0.02);
   halo.rotation.x = tilt;
   g.add(halo);
+  const glare = kit.plane(target.width, target.height, kit.textured(assets.glare, { additive: true, opacity: 0.9, fog: false }));
+  glare.userData.noPick = true;
+  glare.position.set(cx + nx * 0.004, cy + ny * 0.004, cz + nz * 0.004);
+  glare.rotation.x = tilt;
+  g.add(glare);
 
   // Marquee: a lit panel under a gold and cherry cap.
   put(g, kit.box(1.3, 0.46, 0.8, body), 0, 2.27, -0.14);
@@ -242,11 +256,32 @@ export function buildClawMachine(assets: MachineAssets): Group {
     [0.45, 1.05, -0.1, C.cobalt], [-0.3, 1.05, -0.3, C.gold], [0.05, 1.25, 0, C.mint], [-0.25, 1.22, 0.05, C.cherryGlow],
   ];
   for (const [x, y, z, color] of prizes) put(g, kit.sphere(0.16, kit.lambert(color, color, 0.35)), x, y, z);
-  put(g, kit.cylinder(0.012, 0.012, 0.55, kit.lambert('#CFCFE6')), 0.1, 2.0, 0.1);
+  // The claw hangs from a rig that travels across the top, lowers, grabs and comes back.
+  const rig = new Group();
+  rig.position.set(0, 2.2, 0);
+  rig.userData.animated = true;
+  g.add(rig);
+  put(rig, kit.cylinder(0.012, 0.012, 0.6, kit.lambert('#CFCFE6')), 0, -0.3, 0);
+  put(rig, kit.box(0.1, 0.06, 0.1, kit.lambert('#9A9AB8')), 0, -0.62, 0);
+  const prongs: Mesh[] = [];
   for (const a of [0, 1, 2]) {
-    const prong = put(g, kit.box(0.025, 0.14, 0.025, kit.lambert('#CFCFE6')), 0.1 + Math.cos(a * 2.09) * 0.07, 1.68, 0.1 + Math.sin(a * 2.09) * 0.07);
-    prong.rotation.z = Math.cos(a * 2.09) * 0.4;
+    const prong = put(rig, kit.box(0.025, 0.14, 0.025, kit.lambert('#CFCFE6')), Math.cos(a * 2.09) * 0.06, -0.72, Math.sin(a * 2.09) * 0.06);
+    prong.rotation.z = Math.cos(a * 2.09) * 0.3;
+    prong.rotation.x = Math.sin(a * 2.09) * 0.3;
+    prongs.push(prong);
   }
+  g.userData.update = (t: number): void => {
+    // A six-second cycle: drift to a prize, lower, close, rise, carry it over and open.
+    const c = (t % 7) / 7;
+    const drift = Math.sin(c * Math.PI * 2) * 0.3;
+    const lower = c > 0.25 && c < 0.55 ? Math.sin(((c - 0.25) / 0.3) * Math.PI) * 0.55 : 0;
+    const grip = c > 0.4 && c < 0.8 ? 0.35 : 0;
+    rig.position.set(drift, 2.2 - lower, Math.cos(c * Math.PI * 2) * 0.2);
+    prongs.forEach((p, i) => {
+      p.rotation.z = Math.cos(i * 2.09) * (0.3 - grip);
+      p.rotation.x = Math.sin(i * 2.09) * (0.3 - grip);
+    });
+  };
   tagMachine(g, 'claw');
   return g;
 }

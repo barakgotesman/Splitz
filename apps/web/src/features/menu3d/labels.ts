@@ -12,8 +12,6 @@ type Translate = (key: TranslationKey, params?: Readonly<Record<string, string |
 export function buildRoomLabels(t: Translate): RoomLabels {
   return {
     marquee: t('app.name'),
-    signArcade: t('room.sign.arcade'),
-    signPlay: t('room.sign.play'),
     signHiScore: t('room.sign.hiScore'),
     attract: t('room.screen.attract'),
     insertCoin: t('room.screen.insertCoin'),

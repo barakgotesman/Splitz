@@ -270,29 +270,6 @@ function neonText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
 }
 
 /**
- * A neon sign: glowing text inside a glowing rounded outline, on a transparent background.
- * @param text - The sign text.
- * @param color - Tube colour.
- * @param dir - Text direction.
- * @returns A texture with alpha.
- */
-export function neonSignTexture(text: string, color: string, dir: 'ltr' | 'rtl'): CanvasTexture {
-  const w = ROOM_CONFIG.textures.sign * 2;
-  const h = ROOM_CONFIG.textures.sign / 2;
-  const { canvas, ctx } = makeDrawing(w, h);
-  ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = color;
-  ctx.shadowColor = color;
-  ctx.lineWidth = 7;
-  ctx.shadowBlur = 26;
-  ctx.beginPath();
-  ctx.roundRect(34, 30, w - 68, h - 60, 46);
-  ctx.stroke();
-  neonText(ctx, text, w / 2, h / 2 + 6, color, 120, w - 200, dir);
-  return toTexture(canvas);
-}
-
-/**
  * The lit marquee panel at the top of the hero cabinet.
  * @param text - The brand text.
  * @param dir - Text direction.

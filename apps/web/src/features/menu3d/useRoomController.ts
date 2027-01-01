@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { heroScreenTarget } from '../../rendering/room';
-import type { MachineId, RoomRenderer } from '../../rendering/room';
+import type { CameraPose, MachineId, RoomRenderer } from '../../rendering/room';
 import { bootStatus } from './boot';
 import { loadBootAssets } from './bootLoader';
 import { clamp01, easeInOutCubic, flightPose, idlePose, screenFillPose } from './cameraPath';
 import { MENU3D_CONFIG } from './config';
 import { INITIAL_FLOW, flowReducer } from './flow';
 import type { FlowState } from './flow';
-import { playSound, startAmbience, stopAmbience } from './roomAudio';
+import { playSound, startRoomMix } from './roomAudio';
+import type { RoomMix } from './roomAudio';
 
 /** What the controller gives the screen component. */
 export interface RoomController {
@@ -43,20 +44,30 @@ export function useRoomController(reducedMotion: boolean): RoomController {
   const [soon, setSoon] = useState<MachineId | null>(null);
   const rendererRef = useRef<RoomRenderer | null>(null);
   const aspectRef = useRef(0.5);
+  const mixRef = useRef<RoomMix | null>(null);
   const phaseRef = useRef(flow.phase);
   phaseRef.current = flow.phase;
+
+  /**
+   * Moves the camera and the listener together, so what you hear follows what you see.
+   * @param pose - The camera pose.
+   * @param sway - How much idle drift to add (0 to 1).
+   * @returns Nothing.
+   */
+  const applyPose = useCallback((pose: CameraPose, sway: number): void => {
+    rendererRef.current?.setPose(pose, sway);
+    mixRef.current?.setListener(pose.position, pose.lookAt);
+  }, []);
 
   /**
    * Puts the camera at its resting place for the current phase (idle or screen-filling).
    * @returns Nothing.
    */
   const settleCamera = useCallback((): void => {
-    const renderer = rendererRef.current;
-    if (!renderer) return;
     const phase = phaseRef.current;
-    if (phase === 'idle') renderer.setPose(idlePose(aspectRef.current), 1);
-    else if (phase !== 'flying') renderer.setPose(screenFillPose(heroScreenTarget(), aspectRef.current), 0);
-  }, []);
+    if (phase === 'idle') applyPose(idlePose(aspectRef.current), 1);
+    else if (phase !== 'flying') applyPose(screenFillPose(heroScreenTarget(), aspectRef.current), 0);
+  }, [applyPose]);
 
   const onRenderer = useCallback(
     (renderer: RoomRenderer | null): void => {
@@ -83,7 +94,7 @@ export function useRoomController(reducedMotion: boolean): RoomController {
       if (machine === 'hero') {
         // The tap is the user gesture that lets sound start.
         playSound('coin');
-        startAmbience();
+        mixRef.current ??= startRoomMix();
         dispatch({ type: 'tap', machine, reducedMotion });
       } else {
         playSound('ui_toggle');
@@ -122,7 +133,7 @@ export function useRoomController(reducedMotion: boolean): RoomController {
        */
       const step = (now: number): void => {
         const t = clamp01((now - started) / MENU3D_CONFIG.flightMs);
-        rendererRef.current?.setPose(flightPose(target, aspectRef.current, t), 1 - easeInOutCubic(t));
+        applyPose(flightPose(target, aspectRef.current, t), 1 - easeInOutCubic(t));
         if (t >= 1) dispatch({ type: 'flightDone' });
         else raf = requestAnimationFrame(step);
       };
@@ -169,15 +180,22 @@ export function useRoomController(reducedMotion: boolean): RoomController {
     }
 
     return undefined;
-  }, [flow.phase, flow.fastBoot, settleCamera]);
+  }, [flow.phase, flow.fastBoot, settleCamera, applyPose]);
 
   // Leaving the room always stops the hum.
-  useEffect(() => stopAmbience, []);
+  useEffect(
+    () => () => {
+      mixRef.current?.stop();
+      mixRef.current = null;
+    },
+    [],
+  );
 
   const skip = useCallback((): void => dispatch({ type: 'skip' }), []);
   const back = useCallback((): void => {
     dispatch({ type: 'back' });
-    stopAmbience();
+    mixRef.current?.stop();
+    mixRef.current = null;
   }, []);
 
   return { flow, bootProgress, soon, onPick, onAspect, onRenderer, skip, back };

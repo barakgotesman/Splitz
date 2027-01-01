@@ -37,10 +37,6 @@ export interface ScreenTarget {
 export interface RoomLabels {
   /** Text on the hero marquee. */
   readonly marquee: string;
-  /** Big neon sign, left. */
-  readonly signArcade: string;
-  /** Big neon sign, right. */
-  readonly signPlay: string;
   /** Title of the high-score machine. */
   readonly signHiScore: string;
   /** Attract-mode line on the hero screen. */

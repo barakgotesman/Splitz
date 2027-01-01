@@ -17,7 +17,7 @@ export const ROOM_CONFIG = {
     orange: '#FF7A1A',
   },
   /** The room shell: a long hall, the end wall behind the hero cabinet. */
-  shell: { halfWidth: 3.9, backZ: -5.2, frontZ: 10, height: 3.9 },
+  shell: { halfWidth: 4.2, backZ: -5.2, frontZ: 10, height: 3.9 },
   /** Fog: deep indigo haze so the far end of the aisle fades into coloured darkness. */
   fog: { color: '#0A0716', density: 0.05 },
   /** How many carpet texture repeats span the floor. */
@@ -30,17 +30,33 @@ export const ROOM_CONFIG = {
   heroPosition: [0, 0, -3.9] as const,
   /** Hero CRT screen in the hero's own space: size and the backward tilt that makes it face slightly upwards. */
   heroScreen: { width: 1, height: 0.9, center: [0, 1.62, 0.47] as const, tiltUp: 0.17 },
-  /** The two rows of cabinets down the walls: distance of each row from the aisle centre, and the spacing along it. */
-  rows: { x: 2.45, firstZ: 7.4, spacing: 1.4, count: 9 },
-  /** Hand-built machines that take a slot in a row. `side` -1 is the left wall, 1 the right; `slot` counts from the doorway end. */
+  /** The two rows of cabinets down the walls: distance of each row from the aisle centre, the first slot and the spacing along it. */
+  rows: { x: 2.7, firstZ: 3.7, spacing: 1.1, count: 8 },
+  /** Hand-built tappable machines that take a slot in a row. `side` -1 is the left wall, 1 the right; `slot` counts from the doorway end. */
   specials: {
-    twoStick: { side: -1, slot: 6 },
-    hiScore: { side: -1, slot: 4 },
-    claw: { side: 1, slot: 4 },
+    twoStick: { side: -1, slot: 4 },
+    hiScore: { side: -1, slot: 2 },
+    claw: { side: 1, slot: 2 },
+  },
+  /** Slots taken by hand-built scenery props (not tappable), so the repeated cabinets leave them free. */
+  props: {
+    pinball: { side: 1, slot: 3 },
+    vending: { side: -1, slot: 6 },
+    racer: { side: -1, slot: 7 },
+    airHockey: { side: 1, slot: 6 },
   },
   /** Brightness of the flicker of neon, as a fraction of full. */
   flicker: 0.07,
 } as const;
+
+/** Slots the repeated cabinets must leave alone: the props, and the second slot of the air hockey table. */
+export const RESERVED_SLOTS: readonly { readonly side: number; readonly slot: number }[] = [
+  ROOM_CONFIG.props.pinball,
+  ROOM_CONFIG.props.vending,
+  ROOM_CONFIG.props.racer,
+  ROOM_CONFIG.props.airHockey,
+  { side: 1, slot: 7 },
+];
 
 /** Colours of the painted side art and screens of the repeated cabinets, cycled along the rows. */
 export const CABINET_TINTS: readonly string[] = [

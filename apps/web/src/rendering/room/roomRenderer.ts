@@ -6,18 +6,26 @@ import {
   PerspectiveCamera,
   PointLight,
   Raycaster,
+  MeshStandardMaterial,
   Scene,
   Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
-import type { CanvasTexture, Intersection, MeshBasicMaterial, Object3D } from 'three';
+import type { BufferGeometry, CanvasTexture, Intersection, MeshBasicMaterial, Object3D } from 'three';
 import { ROOM_CONFIG } from './config';
+import { buildCeiling } from './ceiling';
+import { mergeStatic } from './merge';
+import { createGameScreens } from './games';
+import { buildCrowd } from './people';
+import { buildProps } from './props';
+import { bulbStripTexture, glareTexture, shaftTexture, sideArtTexture, SIDE_ART_VARIANTS } from './art';
 import { createKit } from './kit';
 import { rowSlot } from './layout';
 import { addGlow, buildClawMachine, buildHeroCabinet, buildHiScoreMachine, buildTwoStickCabinet } from './machines';
 import type { MachineAssets } from './machines';
 import { pickMachine, toNdc } from './pick';
+import { isLowPower } from './webgl';
 import { addRows, buildCabinetRows } from './rows';
 import {
   FONT_CRT,
@@ -29,11 +37,9 @@ import {
   haloTexture,
   hiScoreTexture,
   makeDrawing,
-  marqueeArtTexture,
   marqueeTexture,
-  neonSignTexture,
+  marqueeArtTexture,
   paintScreen,
-  screenArtTexture,
   sunWallTexture,
   toTexture,
   wallTexture,
@@ -84,7 +90,15 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   const camera = new PerspectiveCamera(60, 1, 0.05, 60);
   const kit = createKit();
   const { shell } = ROOM_CONFIG;
-  const assets: MachineAssets = { kit, glow: kit.own(glowTexture()), halo: kit.own(haloTexture(0.56)) };
+  const lite = isLowPower();
+  const assets: MachineAssets = {
+    kit,
+    glow: kit.own(glowTexture()),
+    halo: kit.own(haloTexture(0.56)),
+    heroSide: kit.own(sideArtTexture(0)),
+    glare: kit.own(glareTexture()),
+  };
+  const screens = createGameScreens();
   const slots: LabelSlot[] = [];
   const flickers: Flicker[] = [];
   let labels = options.labels;
@@ -110,7 +124,9 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   const midZ = (shell.frontZ + shell.backZ) / 2;
   const carpet = kit.own(carpetTexture());
   carpet.repeat.set(ROOM_CONFIG.carpetRepeat.x, ROOM_CONFIG.carpetRepeat.y);
-  const floor = kit.plane(shell.halfWidth * 2, depth, kit.textured(carpet));
+  // Lit standard material plus the carpet as its own emissive map: the neon glows on its own and the lights leave a faint sheen.
+  const floorMat = new MeshStandardMaterial({ map: carpet, emissiveMap: carpet, emissive: '#FFFFFF', emissiveIntensity: 0.85, roughness: 0.5, metalness: 0.2 });
+  const floor = kit.plane(shell.halfWidth * 2, depth, floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, midZ);
   scene.add(floor);
@@ -131,11 +147,13 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   scene.add(ceiling);
 
   // Neon strips along the ceiling edge of both walls (pink on the left, cyan on the right), with their spill.
+  const stripGlows: MeshBasicMaterial[] = [];
   for (const [side, color] of [[-1, C.cherryGlow], [1, C.teal]] as const) {
     const tube = kit.box(0.07, 0.07, depth, kit.basic(color));
     tube.position.set(side * (shell.halfWidth - 0.08), shell.height - 0.1, midZ);
     scene.add(tube);
     const wallSpill = addGlow(scene, assets, color, depth * 1.1, 1.6, 0.55);
+    stripGlows.push(wallSpill.material as MeshBasicMaterial);
     wallSpill.rotation.y = -side * (Math.PI / 2);
     wallSpill.position.set(side * (shell.halfWidth - 0.03), shell.height - 0.55, midZ);
     const ceilingSpill = addGlow(scene, assets, color, 1.8, depth * 1.1, 0.4);
@@ -153,21 +171,8 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
     pool.position.set(0, 0.012, z);
   }
 
-  // ----- tube signs on the end wall, either side of the hero
-  const wallZ = shell.backZ + 0.03;
-  const signs: readonly [LabelSlot['make'], string, number][] = [
-    [(l, d) => neonSignTexture(l.signArcade, C.cherryGlow, d), C.cherryGlow, -2.3],
-    [(l, d) => neonSignTexture(l.signPlay, C.mint, d), C.mint, 2.3],
-  ];
-  for (const [make, glowColor, x] of signs) {
-    const sign = kit.plane(2.2, 0.55, labelled(make, true, true));
-    sign.position.set(x, 3.3, wallZ);
-    sign.renderOrder = 6;
-    scene.add(sign);
-    addGlow(scene, assets, glowColor, 3.4, 1.6, 0.35).position.set(x, 3.3, wallZ - 0.01);
-  }
-
   // ----- the machines: hand-built ones you can tap, and the repeated scenery cabinets
+  const mergedGeometries: BufferGeometry[] = [];
   const machines = new Group();
   scene.add(machines);
   const screenDrawing = makeDrawing(ROOM_CONFIG.textures.screenW, ROOM_CONFIG.textures.screenH);
@@ -191,6 +196,7 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   function place(group: Group, x: number, z: number, turn: number, poolColor: string): void {
     group.position.set(x, 0, z);
     group.rotation.y = turn;
+    mergedGeometries.push(...mergeStatic(group));
     machines.add(group);
     const pool = addGlow(scene, assets, poolColor, 3, 2.6, 0.5);
     pool.rotation.x = -Math.PI / 2;
@@ -217,12 +223,20 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   placeInRow(buildTwoStickCabinet(assets, duelMat, '#1E2A8A', C.cobalt, 'twoStick'), sp.twoStick, C.cobalt);
   placeInRow(buildHiScoreMachine(assets, hiScoreMat), sp.hiScore, C.gold);
   placeInRow(buildClawMachine(assets), sp.claw, C.cherryGlow);
-  const rows = buildCabinetRows(kit.own(screenArtTexture()), kit.own(marqueeArtTexture()), assets.glow);
+  const bulbs = kit.own(bulbStripTexture());
+  const sideArt = Array.from({ length: SIDE_ART_VARIANTS }, (_, v) => kit.own(sideArtTexture(v)));
+  const rows = buildCabinetRows({ games: screens.textures, sideArt, marqueeArt: kit.own(marqueeArtTexture()), bulbs, glare: assets.glare, glow: assets.glow });
   addRows(scene, rows);
+  const props = buildProps(assets, screens.textures.racer);
+  scene.add(props.group);
+  const crowd = buildCrowd(kit, lite);
+  scene.add(crowd.group);
+  const ceilingFittings = buildCeiling(kit, kit.own(shaftTexture()), lite);
+  scene.add(ceilingFittings.group);
   addGlow(scene, assets, C.mint, 3.6, 3, 0.22).position.set(heroX, 1.9, shell.backZ + 0.05);
 
   // ----- lights: a dim indigo ambient and coloured spills; the machines are the light
-  scene.add(new AmbientLight('#5A4E96', 1.5));
+  scene.add(new AmbientLight('#4A4088', 1.1));
   /**
    * Adds a point light.
    * @param color - Light colour.
@@ -289,6 +303,8 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
     camera.position.copy(eye);
     camera.up.set(pose.up[0], pose.up[1], pose.up[2]);
     camera.lookAt(focus);
+    // A touch of roll and breathing makes it feel handheld, not like a rail.
+    camera.rotateZ(Math.sin(seconds * 0.5) * 0.004 * s);
     if (camera.fov !== pose.fov) {
       camera.fov = pose.fov;
       camera.updateProjectionMatrix();
@@ -323,6 +339,18 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
         const dip = hash(Math.floor(seconds * 9) + f.seed) > 0.93 ? 1 - ROOM_CONFIG.flicker * 4 : 1 - ROOM_CONFIG.flicker * hash(seconds + f.seed) * 0.5;
         f.material.opacity = f.base * dip;
       }
+    }
+    if (!options.reducedMotion) {
+      // One shared clock drives every animation; the pixel games redraw at about 10 fps.
+      screens.update(now);
+      props.paint(seconds);
+      props.update(seconds);
+      crowd.update(seconds);
+      ceilingFittings.update(seconds);
+      for (const machine of machines.children) (machine.userData.update as ((t: number) => void) | undefined)?.(seconds);
+      bulbs.offset.x = (Math.floor(seconds * 6) % 8) / 8;
+      const buzz = 0.82 + 0.18 * hash(Math.floor(seconds * 24));
+      for (const g of stripGlows) g.opacity = 0.55 * buzz;
     }
     refreshScreen(now);
     applyCamera(seconds);
@@ -429,6 +457,10 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
       if (raf) cancelAnimationFrame(raf);
       canvas.removeEventListener('click', handleClick);
       kit.dispose();
+      floorMat.dispose();
+      for (const g of [...mergedGeometries, ...props.merged]) g.dispose();
+      screens.dispose();
+      ceilingFittings.dispose();
       for (const owned of rows.owned) owned.dispose();
       for (const mesh of rows.meshes) mesh.dispose();
       for (const slot of slots) slot.texture.dispose();

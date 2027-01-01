@@ -26,7 +26,7 @@ export const MENU3D_CONFIG = {
     /** Horizontal room (world units) that must be visible at idle, so a tall phone still shows the whole cabinet. */
     idleFitWidth: 2.3,
     /** Closest the idle camera may stand to the hero cabinet: far enough to see both rows of cabinets and the aisle. */
-    idleMinDistance: 6.8,
+    idleMinDistance: 7.4,
     /** How far the flight path bows upwards, so it swoops in rather than slides. */
     flightLift: 0.28,
     /** How far the flight path bows sideways. */
@@ -34,8 +34,10 @@ export const MENU3D_CONFIG = {
   },
   /** Sounds fetched while the bar fills: the ones the next screen is likely to play. */
   preloadSounds: ['ui_tap', 'ui_back', 'ui_toggle', 'match_start', 'your_turn'] as readonly string[],
-  /** Volume of the room hum. */
-  ambienceVolume: 0.35,
+  /** Master volume of the positional room mix. */
+  mixVolume: 0.8,
+  /** Loudness of each machine's attract-mode loop at one metre (it falls off with distance). */
+  machineLoopGain: 0.2,
   /** Volume of one-shot effects. */
   sfxVolume: 0.8,
   /** How long the "coming soon" message for the other machines stays up. */
