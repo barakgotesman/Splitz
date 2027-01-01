@@ -15,7 +15,7 @@
     "start": "node apps/server/dist/server.cjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.19.0"
   },
   "devDependencies": {
     "eslint": "^10.17.0",
