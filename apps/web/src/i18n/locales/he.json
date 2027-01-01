@@ -7,5 +7,18 @@
   "lang.en": "EN",
   "lang.he": "עברית",
   "sound.toggle": "הפעל או השתק צליל",
-  "error.notFound": "הדף לא נמצא"
+  "error.notFound": "הדף לא נמצא",
+  "home.pageTitle": "SPLITZ - דף הבית",
+  "home.marquee.player": "1UP",
+  "home.marquee.credits": "CR:02",
+  "home.coin": "הכנס מטבע • 25¢",
+  "home.vs": "נגד",
+  "home.heroTitle": "ספליץ • SPLITZ",
+  "home.heroSubtitle": "התפצלו, קפצו והדביקו את היריב על לוח 7×7!",
+  "home.modes": "מצבי משחק",
+  "home.mode.cpu": "משחק נגד המחשב",
+  "home.mode.twoPlayers": "2 שחקנים (באותו מכשיר)",
+  "home.mode.online": "זירה אונליין",
+  "home.howToPlay": "איך משחקים",
+  "home.scoreboard": "טבלת שיאים"
 }
