@@ -8,8 +8,8 @@ import { LobbyScreen } from './LobbyScreen';
 import { renderWithRoom } from './testUtils';
 
 const HOST_WAITING = makeSnapshot();
-const P1: RoomPlayer = { player: 'p1', name: 'SAM', connected: true, isHost: true };
-const P2: RoomPlayer = { player: 'p2', name: 'דנה', connected: true, isHost: false };
+const P1: RoomPlayer = { player: 'p1', name: 'SAM', connected: true, isHost: true, blob: 'goop' };
+const P2: RoomPlayer = { player: 'p2', name: 'דנה', connected: true, isHost: false, blob: 'poppy' };
 const BOTH: RoomSnapshot = makeSnapshot({ players: [P1, P2] });
 const GUEST: RoomSnapshot = { ...BOTH, you: { player: 'p2', isHost: false } };
 
@@ -206,6 +206,27 @@ describe('LobbyScreen', () => {
     act(() => harness.socket.push('room:closed'));
     expect(screen.getByRole('alert').textContent).toMatch(/room is closed/i);
     expect(screen.getByRole('link', { name: /join another room/i }).getAttribute('href')).toBe('/join');
+  });
+
+  it('shows my blob as chosen, disables the other blob, and sends a change', async () => {
+    const harness = await lobby(BOTH);
+    const group = screen.getByRole('region', { name: /your blob/i });
+    const buttons = Array.from(group.querySelectorAll('button'));
+    expect(buttons).toHaveLength(4);
+    expect(buttons[0]?.getAttribute('aria-pressed')).toBe('true');
+    const taken = screen.getByRole('button', { name: /taken by/i }) as HTMLButtonElement;
+    expect(taken.disabled).toBe(true);
+    expect(taken.getAttribute('aria-label')).toMatch(/Poppy is taken by .*דנה/);
+    fireEvent.click(screen.getByRole('button', { name: 'Zap' }));
+    await waitFor(() => expect(harness.sent().at(-1)).toEqual({ event: 'room:blob', payload: { blob: 'zap' } }));
+    harness.pushSnapshot(makeSnapshot({ players: [{ ...P1, blob: 'zap' }, P2] }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Zap' }).getAttribute('aria-pressed')).toBe('true'));
+  });
+
+  it('says so when the server refuses a blob', async () => {
+    await lobby(BOTH, (event) => (event === 'room:blob' ? { ok: false, code: 'blob_taken' } : { ok: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Plum' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/blob is taken/i));
   });
 
   it('renders in Hebrew with the code still left-to-right', async () => {

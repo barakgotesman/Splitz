@@ -56,7 +56,7 @@ describe('useRoom', () => {
     expect(screen.getByTestId('conn').textContent).toBe('connected');
     expect(screen.getByTestId('code').textContent).toBe('ABCDE');
     act(() => {
-      socket.push('room:snapshot', makeSnapshot({ players: [...makeSnapshot().players, { player: 'p2', name: 'LEE', connected: true, isHost: false }] }));
+      socket.push('room:snapshot', makeSnapshot({ players: [...makeSnapshot().players, { player: 'p2', name: 'LEE', connected: true, isHost: false, blob: 'poppy' }] }));
     });
     expect(screen.getByTestId('players').textContent).toBe('2');
     act(() => socket.push('emote:received', { from: 'p2', emote: 'wow' }));

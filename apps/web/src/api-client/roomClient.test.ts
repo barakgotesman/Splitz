@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadRoomSession, saveRoomSession } from '../storage';
+import { DEFAULT_CPU_SETUP, loadRoomSession, saveCpuSetup, saveRoomSession } from '../storage';
 import { FakeSocket, makeSnapshot } from './fakeSocket';
 import { createRoomClient } from './roomClient';
 
@@ -34,9 +34,31 @@ describe('room client', () => {
     socket.replier = () => SEAT;
     const result = await client.createRoom('SAM');
     expect(result).toEqual({ ok: true, value: SEAT.snapshot });
-    expect(socket.sent[0]).toEqual({ event: 'room:create', payload: { name: 'SAM' } });
+    expect(socket.sent[0]).toEqual({ event: 'room:create', payload: { name: 'SAM', blob: 'goop' } });
     expect(loadRoomSession()).toEqual({ token: 'tok-1', code: 'ABCDE' });
     expect(client.getState()).toMatchObject({ connection: 'connected', snapshot: SEAT.snapshot, closed: false });
+  });
+
+  it('sends the last saved blob, or the one passed in, and can change it later', async () => {
+    const { client, socket } = setup();
+    saveCpuSetup({ ...DEFAULT_CPU_SETUP, blob: 'plum' });
+    socket.replier = () => SEAT;
+    await client.createRoom('SAM');
+    await client.joinRoom('ABCDE', 'SAM', 'zap');
+    expect(socket.sent[0]?.payload).toEqual({ name: 'SAM', blob: 'plum' });
+    expect(socket.sent[1]?.payload).toEqual({ code: 'ABCDE', name: 'SAM', blob: 'zap' });
+    expect(await client.updateBlob('poppy')).toEqual({ ok: true, value: undefined });
+    expect(socket.sent[2]).toEqual({ event: 'room:blob', payload: { blob: 'poppy' } });
+    socket.replier = () => ({ ok: false, code: 'blob_taken' });
+    expect(await client.updateBlob('goop')).toEqual({ ok: false, code: 'blob_taken' });
+    localStorage.clear();
+  });
+
+  it('rejects a snapshot without blobs as a bad response', async () => {
+    const { client, socket } = setup();
+    const bad = makeSnapshot({ players: [{ player: 'p1', name: 'SAM', connected: true, isHost: true }] as never });
+    socket.replier = () => ({ ok: true, token: 'tok-1', snapshot: bad });
+    expect(await client.createRoom('SAM')).toEqual({ ok: false, code: 'bad_response' });
   });
 
   it('joins a room with a code and name', async () => {
@@ -44,7 +66,7 @@ describe('room client', () => {
     socket.replier = () => ({ ...SEAT, token: 'tok-2' });
     const result = await client.joinRoom('ABCDE', 'LEE');
     expect(result.ok).toBe(true);
-    expect(socket.sent[0]).toEqual({ event: 'room:join', payload: { code: 'ABCDE', name: 'LEE' } });
+    expect(socket.sent[0]).toEqual({ event: 'room:join', payload: { code: 'ABCDE', name: 'LEE', blob: 'goop' } });
     expect(loadRoomSession()?.token).toBe('tok-2');
   });
 
@@ -80,7 +102,7 @@ describe('room client', () => {
     const { client, socket } = setup();
     socket.replier = () => SEAT;
     await client.createRoom('SAM');
-    const next = makeSnapshot({ players: [...SEAT.snapshot.players, { player: 'p2', name: 'LEE', connected: true, isHost: false }] });
+    const next = makeSnapshot({ players: [...SEAT.snapshot.players, { player: 'p2', name: 'LEE', connected: true, isHost: false, blob: 'poppy' }] });
     socket.push('room:snapshot', next);
     expect(client.getState().snapshot).toEqual(next);
     socket.push('room:snapshot', { garbage: true });

@@ -144,8 +144,8 @@ describe('OnlineGameScreen', () => {
   it('warns while the opponent is away and while the connection is down', async () => {
     const away = snapshotFor(matchAfter('none'), 'p1', {
       players: [
-        { player: 'p1', name: 'Alex', connected: true, isHost: true },
-        { player: 'p2', name: 'Dana', connected: false, isHost: false },
+        { player: 'p1', name: 'Alex', connected: true, isHost: true, blob: 'goop' },
+        { player: 'p2', name: 'Dana', connected: false, isHost: false, blob: 'poppy' },
       ],
     });
     const harness = await game(away);
@@ -166,10 +166,11 @@ describe('OnlineGameScreen', () => {
   });
 
   it('shows the result after a forfeit, with Back to lobby for the host only', async () => {
-    const finished = snapshotFor(matchAfter('none'), 'p1', { phase: 'finished', result: { winner: 'p1', reason: 'forfeit' } });
+    const finished = snapshotFor(matchAfter('none'), 'p1', { phase: 'finished', result: { winner: 'p1', reason: 'forfeit', leaver: { player: 'p2', name: 'דנה' } }, resolved: { board: 'gates', modifier: 'none' } });
     const harness = await game(finished);
     expect(screen.getByTestId('result-banner').textContent).toMatch(/you win/i);
-    expect(screen.getByTestId('result-banner').textContent).toMatch(/opponent left/i);
+    expect(screen.getByTestId('result-banner').textContent).toMatch(/דנה.*left the match/i);
+    expect(screen.getByTestId('result-board').textContent).toBe('Gates');
     fireEvent.click(screen.getByRole('button', { name: /back to lobby/i }));
     await waitFor(() => expect(harness.sent().at(-1)).toEqual({ event: 'room:back-to-lobby', payload: {} }));
     // The server then sends the room back in its lobby phase and both screens move there.
@@ -178,7 +179,7 @@ describe('OnlineGameScreen', () => {
   });
 
   it('shows the guest a waiting note instead of Back to lobby, and a loss as such', async () => {
-    await game(snapshotFor(matchAfter('none'), 'p2', { phase: 'finished', result: { winner: 'p1', reason: 'normal' } }));
+    await game(snapshotFor(matchAfter('none'), 'p2', { phase: 'finished', result: { winner: 'p1', reason: 'normal', leaver: null } }));
     await waitFor(() => expect(screen.getByTestId('result-banner')).toBeTruthy(), { timeout: 3000 });
     expect(screen.getByTestId('result-banner').getAttribute('data-tone')).toBe('lose');
     expect(screen.queryByRole('button', { name: /back to lobby/i })).toBeNull();
@@ -186,7 +187,7 @@ describe('OnlineGameScreen', () => {
   });
 
   it('shows a draw', async () => {
-    await game(snapshotFor(matchAfter('none'), 'p1', { phase: 'finished', result: { winner: 'draw', reason: 'forfeit' } }));
+    await game(snapshotFor(matchAfter('none'), 'p1', { phase: 'finished', result: { winner: 'draw', reason: 'forfeit', leaver: null } }));
     expect(screen.getByTestId('result-banner').getAttribute('data-tone')).toBe('draw');
   });
 
