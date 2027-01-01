@@ -10,8 +10,10 @@ export const MENU3D_CONFIG = {
   readyHoldMs: 220,
   /** Length of the cross-fade from the CRT to the real DOM screen. */
   crossFadeMs: 480,
-  /** Where a finished boot goes. */
-  destination: '/setup/cpu',
+  /** The screen switching off when the player comes back (the CRT collapsing to a line). */
+  powerOffMs: 460,
+  /** The camera pulling back from the screen to the doorway on the way back. */
+  returnMs: 1500,
   camera: {
     /** Field of view at the doorway, in degrees. */
     idleFov: 50,
@@ -40,6 +42,19 @@ export const MENU3D_CONFIG = {
   machineLoopGain: 0.2,
   /** Volume of one-shot effects. */
   sfxVolume: 0.8,
-  /** How long the "coming soon" message for the other machines stays up. */
-  soonToastMs: 1800,
+  /** The room's sound level while a destination screen is open (it is never fully silent, so the return feels continuous), and how long the fade takes in seconds. */
+  duck: { level: 0.12, seconds: 0.5 },
+  /** Looking around with a finger or mouse. */
+  look: {
+    /** How far the camera may turn to either side, in radians (about 41 degrees). */
+    maxYaw: 0.72,
+    /** How quickly a release fling slows down, in milliseconds (bigger is floatier). */
+    inertiaTauMs: 240,
+    /** A fling slower than this (radians per millisecond) stops. */
+    minVelocity: 0.00004,
+    /** How quickly the camera turns to face a focused machine, in milliseconds. */
+    glideTauMs: 150,
+    /** How much of the release speed turns into a fling. */
+    flingGain: 0.9,
+  },
 } as const;

@@ -24,7 +24,7 @@ export interface MachineAssets {
  * @param id - The machine it is.
  * @returns Nothing.
  */
-function tagMachine(root: Object3D, id: MachineId): void {
+export function tagMachine(root: Object3D, id: MachineId): void {
   root.traverse((node) => {
     if (!node.userData.noPick) node.userData.machine = id;
   });
@@ -39,7 +39,7 @@ function tagMachine(root: Object3D, id: MachineId): void {
  * @param z - Local z.
  * @returns The same mesh.
  */
-function put(parent: Object3D, mesh: Mesh, x: number, y: number, z: number): Mesh {
+export function put(parent: Object3D, mesh: Mesh, x: number, y: number, z: number): Mesh {
   mesh.position.set(x, y, z);
   parent.add(mesh);
   return mesh;
@@ -72,7 +72,7 @@ export function addGlow(parent: Object3D, assets: MachineAssets, color: string, 
  * @param ball - Colour of the ball.
  * @returns Nothing.
  */
-function addJoystick(panel: Object3D, kit: Kit, x: number, z: number, ball: string): void {
+export function addJoystick(panel: Object3D, kit: Kit, x: number, z: number, ball: string): void {
   put(panel, kit.cylinder(0.075, 0.085, 0.02, kit.lambert('#0A0716')), x, 0.06, z);
   put(panel, kit.cylinder(0.014, 0.014, 0.17, kit.lambert('#CFCFE6')), x, 0.15, z);
   put(panel, kit.sphere(0.055, kit.lambert(ball, ball, 0.35)), x, 0.26, z);
@@ -87,7 +87,7 @@ function addJoystick(panel: Object3D, kit: Kit, x: number, z: number, ball: stri
  * @param color - Button colour; it glows on its own.
  * @returns Nothing.
  */
-function addButton(panel: Object3D, kit: Kit, x: number, z: number, color: string): void {
+export function addButton(panel: Object3D, kit: Kit, x: number, z: number, color: string): void {
   put(panel, kit.cylinder(0.05, 0.058, 0.04, kit.lambert(color, color, 0.8)), x, 0.075, z);
 }
 
@@ -152,11 +152,6 @@ export function buildHeroCabinet(assets: MachineAssets, marquee: Material, scree
   bezel.rotation.x = tilt;
   const crt = put(g, kit.plane(target.width, target.height, screen), cx, cy, cz);
   crt.rotation.x = tilt;
-  const halo = assets.kit.plane(target.width / 0.56, target.height / 0.56, kit.textured(assets.halo, { additive: true, opacity: 0.85, color: C.mint, fog: false }));
-  halo.userData.noPick = true;
-  halo.position.set(cx + nx * 0.02, cy + ny * 0.02, cz + nz * 0.02);
-  halo.rotation.x = tilt;
-  g.add(halo);
   const glare = kit.plane(target.width, target.height, kit.textured(assets.glare, { additive: true, opacity: 0.9, fog: false }));
   glare.userData.noPick = true;
   glare.position.set(cx + nx * 0.004, cy + ny * 0.004, cz + nz * 0.004);
@@ -175,22 +170,25 @@ export function buildHeroCabinet(assets: MachineAssets, marquee: Material, scree
 }
 
 /**
- * A two-joystick cabinet: a boxy body in one accent colour, a small duel screen and two sticks.
+ * A two-joystick cabinet: a cobalt body with cherry and gold trim, a duel screen, two sticks and
+ * a marquee that names the destination.
  * @param assets - Shared assets.
- * @param screen - Material carrying the duel screen texture.
- * @param accent - Body colour.
- * @param trim - Trim and glow colour.
- * @param id - Which machine this group stands for.
- * @returns The group.
+ * @param screen - Material carrying the live CRT texture.
+ * @param marquee - Material carrying the marquee text texture.
+ * @returns The group, tagged as the two-stick machine.
  */
-export function buildTwoStickCabinet(assets: MachineAssets, screen: Material, accent: string, trim: string, id: MachineId): Group {
+export function buildTwoStickCabinet(assets: MachineAssets, screen: Material, marquee: Material): Group {
   const { kit } = assets;
   const g = new Group();
-  const body = kit.lambert(accent);
-  const lit = kit.lambert(trim, trim, 0.5);
+  const body = kit.lambert('#1E2A8A');
+  const lit = kit.lambert(C.cobalt, C.cobalt, 0.5);
+  const cherry = kit.lambert(C.cherry, C.cherry, 0.4);
   put(g, kit.box(1.34, 0.08, 0.96, kit.lambert('#07050F')), 0, 0.04, 0);
   put(g, kit.box(1.3, 0.92, 0.9, body), 0, 0.54, 0);
   put(g, kit.box(1.32, 0.04, 0.92, lit), 0, 1.0, 0);
+  // Two painted stripes down the front, one per player.
+  put(g, kit.box(0.05, 0.9, 0.02, kit.basic(C.cherryGlow)), -0.5, 0.54, 0.46);
+  put(g, kit.box(0.05, 0.9, 0.02, kit.basic(C.gold)), 0.5, 0.54, 0.46);
   const panel = new Group();
   panel.position.set(0, 1.07, 0.52);
   panel.rotation.x = 0.28;
@@ -202,21 +200,23 @@ export function buildTwoStickCabinet(assets: MachineAssets, screen: Material, ac
   addButton(panel, kit, 0.16, 0.06, C.mint);
   put(g, kit.box(1.3, 0.9, 0.7, body), 0, 1.5, -0.1);
   put(g, kit.box(0.82, 0.74, 0.06, kit.lambert('#05030C')), 0, 1.5, 0.27);
-  put(g, kit.plane(0.66, 0.62, screen), 0, 1.5, 0.302);
-  put(g, kit.box(1.3, 0.32, 0.7, body), 0, 2.11, -0.1);
-  put(g, kit.box(1.2, 0.2, 0.02, lit), 0, 2.11, 0.256);
-  put(g, kit.box(1.34, 0.05, 0.74, lit), 0, 2.3, -0.1);
-  tagMachine(g, id);
+  const s = ROOM_CONFIG.screens.twoStick;
+  put(g, kit.plane(s.width, s.height, screen), s.center[0], s.center[1], s.center[2]);
+  put(g, kit.box(1.3, 0.34, 0.7, body), 0, 2.13, -0.1);
+  put(g, kit.plane(1.22, 0.27, marquee), 0, 2.13, 0.252);
+  put(g, kit.box(1.34, 0.05, 0.74, cherry), 0, 2.33, -0.1);
+  tagMachine(g, 'twoStick');
   return g;
 }
 
 /**
  * The high-score machine: a tall dark cabinet with a big board of glowing digits.
  * @param assets - Shared assets.
- * @param board - Material carrying the score board texture.
+ * @param board - Material carrying the live screen texture.
+ * @param marquee - Material carrying the marquee text texture.
  * @returns The group.
  */
-export function buildHiScoreMachine(assets: MachineAssets, board: Material): Group {
+export function buildHiScoreMachine(assets: MachineAssets, board: Material, marquee: Material): Group {
   const { kit } = assets;
   const g = new Group();
   const body = kit.lambert('#1A1446');
@@ -224,8 +224,10 @@ export function buildHiScoreMachine(assets: MachineAssets, board: Material): Gro
   put(g, kit.box(1.16, 0.08, 0.76, kit.lambert('#07050F')), 0, 0.04, 0);
   put(g, kit.box(1.1, 2.5, 0.7, body), 0, 1.33, 0);
   put(g, kit.box(1.02, 1.02, 0.04, kit.lambert('#05030C')), 0, 1.55, 0.355);
-  put(g, kit.plane(0.94, 0.94, board), 0, 1.55, 0.378);
+  const spec = ROOM_CONFIG.screens.hiScore;
+  put(g, kit.plane(spec.width, spec.height, board), spec.center[0], spec.center[1], spec.center[2]);
   put(g, kit.box(1.14, 0.05, 0.72, gold), 0, 2.62, 0);
+  put(g, kit.plane(1.02, 0.3, marquee), 0, 2.37, 0.356);
   put(g, kit.box(1.14, 0.04, 0.72, gold), 0, 0.92, 0);
   put(g, kit.box(0.36, 0.3, 0.03, gold), 0, 0.6, 0.36);
   put(g, kit.box(0.03, 0.12, 0.02, kit.basic(C.cherryGlow)), 0, 0.64, 0.38);
@@ -282,6 +284,5 @@ export function buildClawMachine(assets: MachineAssets): Group {
       p.rotation.x = Math.sin(i * 2.09) * (0.3 - grip);
     });
   };
-  tagMachine(g, 'claw');
   return g;
 }

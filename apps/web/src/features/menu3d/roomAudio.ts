@@ -1,4 +1,4 @@
-import { mixCutoff, pickWeighted, roomSoundMap } from '../../rendering/room';
+import { mixCutoff, pickWeighted, roomSoundMap } from '../../rendering/room/soundMap';
 import type { Vec3 } from '../../rendering/room';
 import { loadSettings } from '../../storage';
 import { MENU3D_CONFIG } from './config';
@@ -25,6 +25,8 @@ export function playSound(id: string): void {
 export interface RoomMix {
   /** Moves the listener (the camera) so nearer machines get louder and the mix pans. */
   readonly setListener: (position: Vec3, lookAt: Vec3) => void;
+  /** Fades the whole room to a level (0 to 1 of its normal volume) over some seconds; used to duck it behind a screen and bring it back. */
+  readonly setLevel: (level: number, seconds: number) => void;
   /** Stops everything and frees the audio context. */
   readonly stop: () => void;
 }
@@ -161,6 +163,14 @@ export function startRoomMix(): RoomMix | null {
       l.forwardZ.setTargetAtTime(fz / length, now, 0.05);
       const distance = Math.hypot(position[0] - map.hero.x, position[1] - map.hero.y, position[2] - map.hero.z);
       filter.frequency.setTargetAtTime(mixCutoff(distance), now, 0.15);
+    },
+    setLevel: (level, seconds) => {
+      if (stopped) return;
+      const now = context.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(Math.max(0, level) * MENU3D_CONFIG.mixVolume, now, Math.max(0.01, seconds) / 3);
+      // A suspended context (the tab was not active when the room appeared) wakes up on the next gesture.
+      if (level > 0 && context.state === 'suspended') void context.resume().catch(() => undefined);
     },
     stop: () => {
       stopped = true;

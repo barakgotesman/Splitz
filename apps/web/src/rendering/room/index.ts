@@ -3,5 +3,5 @@ export * from './config';
 export * from './layout';
 export * from './pick';
 export * from './webgl';
-export * from './RoomCanvas';
-export * from './soundMap';
+// RoomCanvas and soundMap are not re-exported here on purpose: they pull in three.js, and this barrel is
+// imported by code that must stay out of the lazy room chunk. Import them by their own path.

@@ -1,7 +1,6 @@
 import { CanvasTexture, ClampToEdgeWrapping, LinearFilter, NearestFilter, RepeatWrapping, SRGBColorSpace } from 'three';
 import { BLOB_SPRITES, SPRITE_GRID } from '../blobSprites';
 import { ROOM_CONFIG } from './config';
-import type { RoomLabels, ScreenContent } from './types';
 
 const C = ROOM_CONFIG.colors;
 
@@ -18,6 +17,18 @@ interface Drawing {
   readonly h: number;
 }
 
+/** The biggest canvas the room may draw, set once from the graphics card's limits. */
+let sizeLimit = 4096;
+
+/**
+ * Sets the biggest canvas texture the room may make (from the device's MAX_TEXTURE_SIZE).
+ * @param limit - The limit in pixels.
+ * @returns Nothing.
+ */
+export function setTextureSizeLimit(limit: number): void {
+  sizeLimit = limit;
+}
+
 /**
  * Creates a canvas with a 2D context.
  * @param w - Width in pixels.
@@ -27,11 +38,13 @@ interface Drawing {
  */
 export function makeDrawing(w: number, h: number): Drawing {
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  // A device with small textures gets the same picture at a smaller size (never larger than the limit).
+  const shrink = Math.min(1, sizeLimit / Math.max(w, h));
+  canvas.width = Math.max(1, Math.round(w * shrink));
+  canvas.height = Math.max(1, Math.round(h * shrink));
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas is not available');
-  return { canvas, ctx, w, h };
+  return { canvas, ctx, w: canvas.width, h: canvas.height };
 }
 
 /**
@@ -232,7 +245,7 @@ export function haloTexture(hole: number): CanvasTexture {
  * @param weight - CSS weight prefix, for example "bold ".
  * @returns The size to use.
  */
-function fitFont(ctx: CanvasRenderingContext2D, text: string, family: string, px: number, maxWidth: number, weight = ''): number {
+export function fitFont(ctx: CanvasRenderingContext2D, text: string, family: string, px: number, maxWidth: number, weight = ''): number {
   ctx.font = `${weight}${px}px ${family}`;
   const width = ctx.measureText(text).width;
   return width <= maxWidth ? px : Math.floor((px * maxWidth) / width);
@@ -251,7 +264,7 @@ function fitFont(ctx: CanvasRenderingContext2D, text: string, family: string, px
  * @param family - Font family.
  * @returns Nothing.
  */
-function neonText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, px: number, maxWidth: number, dir: 'ltr' | 'rtl', family = FONT_SIGN): void {
+export function neonText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, px: number, maxWidth: number, dir: 'ltr' | 'rtl', family = FONT_SIGN): void {
   const size = fitFont(ctx, text, family, px, maxWidth);
   ctx.font = `${size}px ${family}`;
   ctx.direction = dir;
@@ -300,72 +313,13 @@ export function marqueeTexture(text: string, dir: 'ltr' | 'rtl'): CanvasTexture 
 }
 
 /**
- * The high-score board: a title and three rows of glowing initials and digits.
- * @param title - Localised title.
- * @param dir - Text direction of the title.
- * @returns A texture.
- */
-export function hiScoreTexture(title: string, dir: 'ltr' | 'rtl'): CanvasTexture {
-  const { canvas, ctx, w, h } = makeDrawing(512, 512);
-  ctx.fillStyle = '#05030C';
-  ctx.fillRect(0, 0, w, h);
-  neonText(ctx, title, w / 2, 70, C.gold, 64, w - 60, dir);
-  const rows: readonly [string, string, string][] = [
-    ['1', 'AAA', '0042800'],
-    ['2', 'ZAP', '0037150'],
-    ['3', 'BOB', '0029900'],
-    ['4', 'SPL', '0021350'],
-  ];
-  ctx.direction = 'ltr';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.font = `bold 46px ${FONT_CRT}`;
-  rows.forEach(([rank, name, score], i) => {
-    const y = 170 + i * 82;
-    const color = i === 0 ? C.mint : i === 1 ? C.gold : C.cherryGlow;
-    ctx.fillStyle = color;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 16;
-    ctx.fillText(rank, 40, y);
-    ctx.fillText(name, 100, y);
-    ctx.fillText(score, 250, y);
-  });
-  ctx.shadowBlur = 0;
-  return toTexture(canvas);
-}
-
-/**
- * The small screen of the two-joystick cabinet: two paddles and a ball on blue.
- * @returns A texture.
- */
-export function duelScreenTexture(): CanvasTexture {
-  const { canvas, ctx, w, h } = makeDrawing(256, 256);
-  ctx.fillStyle = '#060B2E';
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = C.mint;
-  ctx.fillRect(w / 2 - 3, 0, 6, h);
-  ctx.fillStyle = C.cherryGlow;
-  ctx.shadowColor = C.cherryGlow;
-  ctx.shadowBlur = 14;
-  ctx.fillRect(24, 70, 14, 64);
-  ctx.fillStyle = C.gold;
-  ctx.shadowColor = C.gold;
-  ctx.fillRect(w - 38, 120, 14, 64);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.shadowColor = '#FFFFFF';
-  ctx.fillRect(150, 100, 14, 14);
-  ctx.shadowBlur = 0;
-  return toTexture(canvas);
-}
-
-/**
  * Paints scanlines and a soft vignette over a CRT drawing.
  * @param ctx - Context of the screen canvas.
  * @param w - Canvas width.
  * @param h - Canvas height.
  * @returns Nothing.
  */
-function crtOverlay(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+export function crtOverlay(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 2);
   const vignette = ctx.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, h * 0.85);
@@ -385,121 +339,13 @@ function crtOverlay(ctx: CanvasRenderingContext2D, w: number, h: number): void {
  * @param flip - True to mirror it horizontally, so it faces left.
  * @returns Nothing.
  */
-function drawBlob(ctx: CanvasRenderingContext2D, blob: 'goop' | 'poppy', x: number, y: number, cell: number, flip: boolean): void {
+export function drawBlob(ctx: CanvasRenderingContext2D, blob: 'goop' | 'poppy', x: number, y: number, cell: number, flip: boolean): void {
   const px = cell / SPRITE_GRID;
   for (const [rx, ry, rw, rh, fill] of BLOB_SPRITES[blob]) {
     ctx.fillStyle = fill;
     const left = flip ? SPRITE_GRID - rx - rw : rx;
     ctx.fillRect(Math.round(x + left * px), Math.round(y + ry * px), Math.ceil(rw * px), Math.ceil(rh * px));
   }
-}
-
-/**
- * Paints the hero CRT. The important content sits in the middle third so it is still readable
- * when the camera fills a tall, narrow phone viewport with the screen (which crops the sides).
- * @param canvas - The screen canvas (its size is ROOM_CONFIG.textures.screenW x screenH).
- * @param content - What to show.
- * @param labels - Localised strings.
- * @param dir - Text direction of the language.
- * @param timeMs - Clock used only for blinking.
- * @returns Nothing.
- */
-export function paintScreen(canvas: HTMLCanvasElement, content: ScreenContent, labels: RoomLabels, dir: 'ltr' | 'rtl', timeMs: number): void {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const w = canvas.width;
-  const h = canvas.height;
-  const blink = Math.floor(timeMs / 450) % 2 === 0;
-  ctx.save();
-  ctx.clearRect(0, 0, w, h);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#021A10';
-  ctx.fillRect(0, 0, w, h);
-  ctx.direction = dir;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  if (content.kind === 'attract') {
-    const cell = 46;
-    const gx = (w - cell * 7) / 2;
-    const gy = h / 2 - cell * 1.5;
-    ctx.strokeStyle = 'rgba(5,255,161,0.35)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i <= 7; i++) {
-      ctx.beginPath();
-      ctx.moveTo(gx + i * cell, gy);
-      ctx.lineTo(gx + i * cell, gy + cell * 3);
-      ctx.stroke();
-    }
-    for (let j = 0; j <= 3; j++) {
-      ctx.beginPath();
-      ctx.moveTo(gx, gy + j * cell);
-      ctx.lineTo(gx + cell * 7, gy + j * cell);
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(5,255,161,0.18)';
-    ctx.fillRect(gx + 3 * cell, gy + cell, cell, cell);
-    drawBlob(ctx, 'goop', gx + cell, gy + cell, cell, false);
-    drawBlob(ctx, 'poppy', gx + cell * 5, gy + cell, cell, true);
-    ctx.fillStyle = C.mint;
-    ctx.shadowColor = C.mint;
-    ctx.shadowBlur = 18;
-    ctx.font = `${fitFont(ctx, labels.marquee, FONT_SIGN, 88, w * 0.4)}px ${FONT_SIGN}`;
-    ctx.fillText(labels.marquee, w / 2, h / 2 - cell * 3);
-    if (blink) {
-      ctx.font = `bold ${fitFont(ctx, labels.attract, FONT_CRT, 34, w * 0.4, 'bold ')}px ${FONT_CRT}`;
-      ctx.fillText(labels.attract, w / 2, h / 2 + cell * 3);
-    }
-  } else if (content.kind === 'insertCoin') {
-    ctx.fillStyle = C.mint;
-    ctx.shadowColor = C.mint;
-    ctx.shadowBlur = 20;
-    if (blink) {
-      ctx.font = `bold ${fitFont(ctx, labels.insertCoin, FONT_CRT, 56, w * 0.4, 'bold ')}px ${FONT_CRT}`;
-      ctx.fillText(labels.insertCoin, w / 2, h / 2 - 20);
-    }
-    ctx.fillStyle = C.gold;
-    ctx.shadowColor = C.gold;
-    ctx.beginPath();
-    ctx.ellipse(w / 2, h / 2 + 56, 26, 26, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#7A5800';
-    ctx.shadowBlur = 0;
-    ctx.fillRect(w / 2 - 3, h / 2 + 40, 6, 32);
-  } else if (content.kind === 'loading') {
-    const barW = w * 0.4;
-    const barH = 38;
-    const left = w / 2 - barW / 2;
-    ctx.fillStyle = C.mint;
-    ctx.shadowColor = C.mint;
-    ctx.shadowBlur = 16;
-    ctx.font = `bold ${fitFont(ctx, labels.loading, FONT_CRT, 44, barW, 'bold ')}px ${FONT_CRT}`;
-    ctx.fillText(labels.loading, w / 2, h / 2 - 50);
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = C.mint;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(left, h / 2 - barH / 2 + 10, barW, barH);
-    const segments = 16;
-    const lit = Math.round(Math.min(1, Math.max(0, content.progress)) * segments);
-    const segW = (barW - 12) / segments;
-    ctx.fillStyle = C.mint;
-    ctx.shadowColor = C.mint;
-    ctx.shadowBlur = 10;
-    for (let i = 0; i < lit; i++) ctx.fillRect(left + 6 + i * segW + 1.5, h / 2 - barH / 2 + 16, segW - 3, barH - 12);
-    ctx.shadowBlur = 0;
-    ctx.font = `bold 26px ${FONT_CRT}`;
-    ctx.fillStyle = C.mint;
-    ctx.direction = 'ltr';
-    ctx.fillText(`${Math.round(content.progress * 100)}%`, w / 2, h / 2 + 88);
-  } else {
-    ctx.fillStyle = '#D9FFEE';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#021A10';
-    ctx.font = `bold ${fitFont(ctx, labels.ready, FONT_CRT, 64, w * 0.4, 'bold ')}px ${FONT_CRT}`;
-    ctx.fillText(labels.ready, w / 2, h / 2);
-  }
-  ctx.restore();
-  crtOverlay(ctx, w, h);
 }
 
 /**

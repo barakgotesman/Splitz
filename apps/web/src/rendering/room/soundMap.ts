@@ -1,7 +1,8 @@
 import { ROOM_CONFIG } from './config';
 import { CROWD } from './crowdConfig';
 import { fillerCabinets } from './rows';
-import { heroScreenTarget, rowSlot } from './layout';
+import { heroScreenTarget, machinePlacement, rowSlot } from './layout';
+import type { MachineId } from './types';
 
 /** A machine that plays a looping attract-mode sound from its place in the room. */
 export interface LoopSource {
@@ -51,6 +52,12 @@ const ROLE_SOUNDS: Record<string, readonly (readonly [string, number])[]> = {
  */
 export function roomSoundMap(): SoundMap {
   const loops: LoopSource[] = fillerCabinets().map((c) => ({ sound: `game_${c.game}`, x: c.x, y: 1.5, z: c.z }));
+  // The menu machines hum their own attract loops too, so the room sounds the same wherever you stand.
+  const menuLoops: readonly (readonly [Exclude<MachineId, 'hero'>, string])[] = [['twoStick', 'game_fighter'], ['online', 'game_platformer'], ['hiScore', 'game_shooter'], ['kiosk', 'game_racer']];
+  for (const [id, sound] of menuLoops) {
+    const { x, z } = machinePlacement(id);
+    loops.push({ sound, x, y: 1.5, z });
+  }
   const racer = rowSlot(ROOM_CONFIG.props.racer.side, ROOM_CONFIG.props.racer.slot);
   loops.push({ sound: 'game_racer', x: racer[0], y: 1.4, z: racer[1] });
   const spots: EventSpot[] = [];
