@@ -5,3 +5,4 @@ export * from './powerCards';
 export * from './powerCardsAi';
 export * from './fog';
 export * from './fogAi';
+export * from './match';
