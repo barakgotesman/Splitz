@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Icon } from '../../components';
 import { useI18n } from '../../i18n';
+import { useStagger } from '../../motion';
 import type { MachineId } from '../../rendering/room';
 import { DESTINATION_LIST } from './destinations';
 import { dockTarget } from './dockKeys';
@@ -32,6 +33,9 @@ const BUTTON =
 export function Dock({ selected, onFocusMachine, onOpen }: DockProps) {
   const { t, dir } = useI18n();
   const refs = useRef(new Map<MachineId, HTMLButtonElement>());
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  // A small entrance for the overlay buttons only; the 3D scene behind them is not touched.
+  useStagger(rootRef, 'button');
 
   /**
    * Moves focus with the arrow keys, Home and End.
@@ -47,7 +51,7 @@ export function Dock({ selected, onFocusMachine, onOpen }: DockProps) {
   }
 
   return (
-    <div role="toolbar" aria-label={t('room.dock.label')} className="pointer-events-auto flex w-full max-w-[560px] items-stretch gap-gutter-xs" data-testid="room-dock">
+    <div ref={rootRef} role="toolbar" aria-label={t('room.dock.label')} className="pointer-events-auto flex w-full max-w-[560px] items-stretch gap-gutter-xs" data-testid="room-dock">
       {DESTINATION_LIST.map((destination) => {
         const lit = selected === destination.machine;
         return (

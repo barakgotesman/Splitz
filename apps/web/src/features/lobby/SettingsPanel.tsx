@@ -27,6 +27,7 @@ export function SettingsPanel({ settings, editable, onChange }: SettingsPanelPro
     <section
       aria-labelledby="settings-title"
       data-testid="settings"
+      data-stagger
       className="bg-surface-container-lowest border-2 border-outline rounded-md p-gutter-md shadow-lip-sm flex flex-col gap-gutter-md"
     >
       <div className="flex items-center justify-between gap-gutter-sm">

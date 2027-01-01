@@ -52,6 +52,7 @@ export function JoinRoomScreen() {
           <section
             id={`${ids.tabs}-panel`}
             role="tabpanel"
+            data-stagger
             aria-labelledby={`${ids.tabs}-tab-${form.mode}`}
             className="bg-surface-container-lowest border-2 border-outline rounded-lg p-gutter-lg shadow-lip flex flex-col gap-gutter-lg"
           >
@@ -133,7 +134,7 @@ export function JoinRoomScreen() {
           </section>
         </main>
 
-        <footer className="flex flex-col gap-gutter-sm">
+        <footer data-stagger className="flex flex-col gap-gutter-sm">
           <button
             type="submit"
             disabled={busy}

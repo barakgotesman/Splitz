@@ -47,6 +47,7 @@ export function OnlineResult({ snapshot, controller, onLeave }: OnlineResultProp
       <main className="flex flex-col gap-gutter-lg flex-1 justify-center">
         <section
           data-testid="result-banner"
+          data-stagger
           data-tone={view.tone}
           className="bg-surface-dim text-on-surface border-2 border-tertiary rounded-lg p-gutter-xl shadow-lip flex flex-col items-center text-center gap-gutter-md"
         >
@@ -58,6 +59,7 @@ export function OnlineResult({ snapshot, controller, onLeave }: OnlineResultProp
 
         <section
           aria-label={t('result.score.heading')}
+          data-stagger
           className="bg-surface-container-lowest border-2 border-outline rounded-md p-gutter-lg shadow-lip grid grid-cols-2 gap-gutter-md text-center"
         >
           {view.seats.map((seat) => (
@@ -77,7 +79,7 @@ export function OnlineResult({ snapshot, controller, onLeave }: OnlineResultProp
           ))}
         </section>
 
-        <dl className="grid grid-cols-2 gap-gutter-sm text-center">
+        <dl data-stagger className="grid grid-cols-2 gap-gutter-sm text-center">
           <div className="bg-surface-container-lowest border-2 border-outline rounded p-gutter-sm flex flex-col gap-gutter-xs">
             <dt className="font-label text-label-sm text-on-surface-variant">{t('result.board')}</dt>
             <dd data-testid="result-board" className="font-body text-body-md">
@@ -93,7 +95,7 @@ export function OnlineResult({ snapshot, controller, onLeave }: OnlineResultProp
         </dl>
       </main>
 
-      <footer className="flex flex-col gap-gutter-sm">
+      <footer data-stagger className="flex flex-col gap-gutter-sm">
         {snapshot.you.isHost ? (
           <ArcadeButton onClick={back.go} disabled={back.busy} className="w-full min-h-[52px]">
             <Icon name="replay" className="text-title-lg" />

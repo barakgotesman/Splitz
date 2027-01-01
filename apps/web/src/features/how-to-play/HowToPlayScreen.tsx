@@ -52,7 +52,7 @@ function TopicCard({ topic, raised }: { topic: Topic; raised: boolean }) {
     ? 'bg-surface-container-lowest shadow-lip-sm'
     : 'bg-surface-container';
   return (
-    <article className={`${style} border-2 border-outline rounded-md p-gutter-md flex flex-col gap-gutter-sm`} data-topic={topic.id}>
+    <article className={`${style} border-2 border-outline rounded-md p-gutter-md flex flex-col gap-gutter-sm`} data-topic={topic.id} data-stagger>
       <h3 className={`font-title text-title-md ${topic.accent}`}>{t(topic.titleKey)}</h3>
       <p className="font-body text-body-md text-on-surface text-pretty">{t(topic.bodyKey)}</p>
       {topic.example && <ExamplePlayer example={topic.example} />}
