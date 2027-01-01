@@ -213,7 +213,7 @@
   "game.status.revealPass": "Moves revealed. Pass the device to {name}.",
   "game.reveal.pass": "PASS THE DEVICE",
   "join.pageTitle": "SPLITZ - Join Room",
-  "join.title": "JOIN ROOM",
+  "join.title": "ONLINE ARENA",
   "join.backHome": "Back to Home",
   "join.code.label": "5-Character Room Code",
   "join.code.placeholder": "X7K2P",
@@ -223,9 +223,8 @@
   "join.name.hint": "1 to 12 characters",
   "join.submit": "JOIN ARENA",
   "join.submitting": "JOINING...",
-  "join.create": "CREATE A ROOM",
-  "join.creating": "CREATING...",
-  "join.or": "or host your own",
+  "join.create": "HOST A ROOM",
+  "join.creating": "OPENING ROOM...",
   "online.error.room_not_found": "No room with that code. Check it and try again.",
   "online.error.room_full": "Room is full.",
   "online.error.invalid_code": "That room code is not valid. Codes have 5 characters.",
@@ -349,5 +348,9 @@
   "room.menu.online": "Online arena",
   "room.menu.howTo": "How to play",
   "room.menu.scoreboard": "Scoreboard",
-  "room.menu.classic": "Classic menu"
+  "room.menu.classic": "Classic menu",
+  "join.tabs.label": "Online arena mode",
+  "join.tab.join": "Join with a code",
+  "join.tab.host": "Host a new room",
+  "join.host.explain": "You will get a room code and an invite link to share with your opponent."
 }

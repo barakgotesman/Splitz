@@ -3,14 +3,21 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { parsePlayerName, parseRoomCode } from '@splitz/shared';
 import { useRoom } from '../../api-client';
+import { loadJoinName, saveJoinName } from '../../storage';
 import type { ClientErrorCode } from '../../api-client';
 import { JOIN_CONFIG } from './config';
 
 /** Which field an error belongs to, so it can be marked invalid. */
 export type JoinField = 'code' | 'name';
 
+/** Which of the screen's two intents is showing. */
+export type JoinMode = 'join' | 'host';
+
 /** What `useJoinForm` returns. */
 export interface JoinForm {
+  /** Join an existing room by code, or host a new one. */
+  readonly mode: JoinMode;
+  readonly setMode: (mode: JoinMode) => void;
   readonly code: string;
   readonly name: string;
   /** The error to show (as a code for the screen to translate), or null. */
@@ -19,10 +26,8 @@ export interface JoinForm {
   readonly busy: 'join' | 'create' | null;
   readonly onCodeChange: (event: ChangeEvent<HTMLInputElement>) => void;
   readonly onNameChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  /** Validates, then joins the room. Bound to the form's submit. */
-  readonly onJoin: (event: FormEvent) => void;
-  /** Validates the name, then creates a room. */
-  readonly onCreate: () => void;
+  /** Validates the current mode's fields, then joins or creates the room. Bound to the form's submit. */
+  readonly onSubmit: (event: FormEvent) => void;
 }
 
 /**
@@ -57,7 +62,9 @@ export function useJoinForm(initialCode: string): JoinForm {
   const room = useRoom();
   const navigate = useNavigate();
   const [code, setCode] = useState(() => cleanCodeInput(initialCode));
-  const [name, setName] = useState('');
+  // The name is shared by both modes and remembered, so switching tabs never means retyping it.
+  const [name, setName] = useState(loadJoinName);
+  const [mode, setModeState] = useState<JoinMode>('join');
   const [error, setError] = useState<JoinForm['error']>(null);
   const [busy, setBusy] = useState<JoinForm['busy']>(null);
 
@@ -68,6 +75,11 @@ export function useJoinForm(initialCode: string): JoinForm {
 
   const onNameChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     setName(event.target.value);
+    setError(null);
+  }, []);
+
+  const setMode = useCallback((next: JoinMode) => {
+    setModeState(next);
     setError(null);
   }, []);
 
@@ -92,8 +104,10 @@ export function useJoinForm(initialCode: string): JoinForm {
       setBusy('join');
       void room.joinRoom(cleanCode, cleanName).then((result) => {
         setBusy(null);
-        if (result.ok) navigate('/lobby');
-        else showError(result.code);
+        if (result.ok) {
+          saveJoinName(cleanName);
+          navigate('/lobby');
+        } else showError(result.code);
       });
     },
     [busy, code, name, room, navigate],
@@ -107,10 +121,22 @@ export function useJoinForm(initialCode: string): JoinForm {
     setBusy('create');
     void room.createRoom(cleanName).then((result) => {
       setBusy(null);
-      if (result.ok) navigate('/lobby');
-      else showError(result.code);
+      if (result.ok) {
+        saveJoinName(cleanName);
+        navigate('/lobby');
+      } else showError(result.code);
     });
   }, [busy, name, room, navigate]);
 
-  return { code, name, error, busy, onCodeChange, onNameChange, onJoin, onCreate };
+  const onSubmit = useCallback(
+    (event: FormEvent) => {
+      if (mode === 'host') {
+        event.preventDefault();
+        onCreate();
+      } else onJoin(event);
+    },
+    [mode, onCreate, onJoin],
+  );
+
+  return { mode, setMode, code, name, error, busy, onCodeChange, onNameChange, onSubmit };
 }
