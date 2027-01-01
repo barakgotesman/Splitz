@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { auditScreen, failures } from './support/audit';
 import { chooseModifier, enterFromReveal, open, tapCell } from './support/app';
 import { LANGS } from './support/config';
+import { ROUTES } from './support/routes';
 import type { E2eLang } from './support/config';
 
 type Modifier = 'none' | 'secret-moves' | 'shifting-floor' | 'power-cards' | 'fog';
@@ -18,7 +19,7 @@ const MODIFIERS: readonly Modifier[] = ['none', 'shifting-floor', 'power-cards',
  * @returns Resolves with the board on screen.
  */
 async function startVsComputer(page: Page, lang: E2eLang, modifier: Modifier, audit?: (name: string) => Promise<void>): Promise<void> {
-  await open(page, lang, '/setup/cpu');
+  await open(page, lang, ROUTES.setupCpu);
   await chooseModifier(page, modifier);
   await page.locator('footer button').last().click();
   if (modifier !== 'none') {
@@ -87,7 +88,7 @@ for (const lang of LANGS) {
 
   test(`two players: handover and fog (${lang})`, async ({ page }, info) => {
     const problems: string[] = [];
-    await open(page, lang, '/setup/2p');
+    await open(page, lang, ROUTES.setup2p);
     const inputs = page.locator('input');
     // A Hebrew name and the longest Latin name must not break the layout in either language.
     await inputs.nth(0).fill('שלומית-הגיבורה');

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { auditScreen, failures } from './support/audit';
 import { open } from './support/app';
 import { LANGS } from './support/config';
+import { ROUTES } from './support/routes';
 
 const BOARDS = ['open-floor', 'four-pillars', 'the-cross', 'diamond', 'gates'] as const;
 const MODIFIERS = ['none', 'secret-moves', 'shifting-floor', 'power-cards', 'fog'] as const;
@@ -31,7 +32,7 @@ for (const lang of LANGS) {
   test(`scoreboard with 20 matches (${lang})`, async ({ page }, info) => {
     const data = fullScoreboard();
     await page.addInitScript((value) => window.localStorage.setItem('splitz.scoreboard', value), data);
-    await open(page, lang, '/scoreboard');
+    await open(page, lang, ROUTES.scoreboard);
     await expect(page.locator('li, tr').first()).toBeVisible();
     const audit = await auditScreen(page, info, 'scoreboard-full', lang, { mayScroll: true });
     expect(failures(audit)).toEqual([]);

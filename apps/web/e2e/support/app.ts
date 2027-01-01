@@ -62,7 +62,9 @@ export async function tapCell(page: Page, cell: Cell): Promise<void> {
 export async function chooseModifier(page: Page, modifier: 'none' | 'secret-moves' | 'shifting-floor' | 'power-cards' | 'fog'): Promise<void> {
   const order = ['none', 'secret-moves', 'shifting-floor', 'power-cards', 'fog'];
   const chips = page.locator('section[aria-labelledby$="modifier"] button');
-  await chips.nth(1 + order.indexOf(modifier)).click();
+  // The vs-computer setup has a leading Random chip; the 2-player setup does not.
+  const offset = (await chips.count()) > order.length ? 1 : 0;
+  await chips.nth(offset + order.indexOf(modifier)).click();
 }
 
 /**

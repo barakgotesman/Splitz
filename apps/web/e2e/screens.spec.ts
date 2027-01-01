@@ -2,16 +2,17 @@ import { expect, test } from '@playwright/test';
 import { auditScreen, failures } from './support/audit';
 import { open } from './support/app';
 import { LANGS } from './support/config';
+import { ROUTES } from './support/routes';
 
 /** Screens that need no match: each is opened by URL, audited and screenshotted. */
 const STATIC_SCREENS: readonly { name: string; url: string; mayScroll: boolean }[] = [
-  { name: 'home', url: '/', mayScroll: false },
-  { name: 'how-to-play', url: '/how-to-play', mayScroll: true },
-  { name: 'setup-cpu', url: '/setup/cpu', mayScroll: true },
-  { name: 'setup-2p', url: '/setup/2p', mayScroll: true },
-  { name: 'join', url: '/join', mayScroll: false },
-  { name: 'join-invite', url: '/room/K7QH4', mayScroll: false },
-  { name: 'scoreboard-empty', url: '/scoreboard', mayScroll: false },
+  { name: 'home', url: ROUTES.home, mayScroll: false },
+  { name: 'how-to-play', url: ROUTES.howToPlay, mayScroll: true },
+  { name: 'setup-cpu', url: ROUTES.setupCpu, mayScroll: true },
+  { name: 'setup-2p', url: ROUTES.setup2p, mayScroll: true },
+  { name: 'join', url: ROUTES.join, mayScroll: false },
+  { name: 'join-invite', url: ROUTES.invite('K7QH4'), mayScroll: false },
+  { name: 'scoreboard-empty', url: ROUTES.scoreboard, mayScroll: false },
 ];
 
 for (const lang of LANGS) {

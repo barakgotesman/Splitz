@@ -4,6 +4,7 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { auditScreen, failures } from './support/audit';
 import { open } from './support/app';
 import { LANGS } from './support/config';
+import { ROUTES } from './support/routes';
 import type { E2eLang } from './support/config';
 
 /** Context options shared by both players, copied from the running project. */
@@ -39,15 +40,16 @@ for (const lang of LANGS) {
     const problems: string[] = [];
     try {
       // Host creates a room with a Hebrew or Latin name, as the language suggests.
-      await open(host.page, lang, '/join');
-      await host.page.locator('input').nth(1).fill(lang === 'he' ? 'מארחת' : 'Host');
-      await host.page.locator('footer button').nth(1).click();
+      await open(host.page, lang, ROUTES.join);
+      await host.page.getByRole('tab').nth(1).click();
+      await host.page.locator('input').last().fill(lang === 'he' ? 'מארחת' : 'Host');
+      await host.page.locator('footer button').first().click();
       const code = (await host.page.getByTestId('room-code').textContent())?.trim() ?? '';
       expect(code).toMatch(/^[A-Z2-9]{5}$/);
 
       // Guest opens the invite link in the other language with a name in the other script.
-      await open(guest.page, guestLang, `/room/${code}`);
-      await guest.page.locator('input').nth(1).fill(guestLang === 'he' ? 'אורחת' : 'Guest');
+      await open(guest.page, guestLang, ROUTES.invite(code));
+      await guest.page.locator('input').last().fill(guestLang === 'he' ? 'אורחת' : 'Guest');
       await guest.page.locator('footer button').first().click();
       await guest.page.getByTestId('room-code').waitFor();
 
@@ -84,7 +86,7 @@ for (const lang of LANGS) {
 test('3D room does not crash and falls back without WebGL', async ({ page, browser, viewport, isMobile, hasTouch, deviceScaleFactor }, info) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await open(page, 'en', '/room');
+  await open(page, 'en', ROUTES.room3d);
   await page.waitForTimeout(1500);
   fs.mkdirSync(`e2e/screenshots/${info.project.name}`, { recursive: true });
   await page.screenshot({ path: `e2e/screenshots/${info.project.name}/room-3d.en.png` });
@@ -101,7 +103,7 @@ test('3D room does not crash and falls back without WebGL', async ({ page, brows
       } as typeof original;
     });
     bare.on('pageerror', (error) => errors.push(error.message));
-    await open(bare, 'en', '/room');
+    await open(bare, 'en', ROUTES.room3d);
     await expect(bare.getByRole('link', { name: /vs computer/i })).toBeVisible();
     const audit = await auditScreen(bare, info, 'room-fallback', 'en', {});
     expect(failures(audit)).toEqual([]);
