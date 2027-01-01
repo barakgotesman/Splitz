@@ -22,6 +22,9 @@ export function isolate(name: string): string {
   return `${ISOLATE_START}${name}${ISOLATE_END}`;
 }
 
+/** The part of a game the labels need: who sits where. Online matches provide just this. */
+export type SeatedGame = Pick<ResolvedGame, 'seats'>;
+
 /** Texts that label one seat. */
 export interface SeatLabels {
   /** Small label, for example YOU or PLAYER 2. */
@@ -41,7 +44,7 @@ export interface SeatLabels {
  * @param t - Translate function.
  * @returns The labels.
  */
-export function seatLabels(game: ResolvedGame, seat: Player, t: Translate): SeatLabels {
+export function seatLabels(game: SeatedGame, seat: Player, t: Translate): SeatLabels {
   const info = game.seats[seat];
   if (info.name !== null) {
     return {
@@ -73,7 +76,7 @@ export interface Message {
  * @param t - Translate function.
  * @returns The message to translate.
  */
-export function noticeMessage(event: GameEvent, game: ResolvedGame, t: Translate): Message {
+export function noticeMessage(event: GameEvent, game: SeatedGame, t: Translate): Message {
   /**
    * How a sentence names a seat.
    * @param seat - The seat.

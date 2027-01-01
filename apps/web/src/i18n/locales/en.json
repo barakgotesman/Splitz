@@ -294,18 +294,17 @@
   "lobby.closed.action": "JOIN ANOTHER ROOM",
   "online.game.pageTitle": "SPLITZ - Online Match",
   "online.game.status.opponentTurn": "{name} is playing...",
-  "online.game.status.opponentChoosing": "Waiting for {name} to choose...",
-  "online.game.status.yourTurnMove": "Your turn: tap one of your pieces.",
   "online.game.opponentAway": "{name} lost the connection. They have a minute to come back.",
   "online.game.leave": "Leave",
   "online.game.leave.title": "Leave the match?",
   "online.game.leave.body": "Leaving counts as a forfeit and your opponent wins.",
   "online.game.leave.confirm": "Forfeit and leave",
   "online.game.board.label": "Board",
-  "online.game.result.forfeit": "{name} left the match.",
-  "online.game.result.timeout": "{name} did not come back in time.",
+  "online.game.result.forfeit": "Your opponent left the match.",
+  "online.game.result.timeout": "Your opponent did not come back in time.",
   "online.game.result.backToLobby": "BACK TO LOBBY",
   "online.game.result.backing": "GOING BACK...",
   "online.game.result.waitHost": "Waiting for the host to go back to the lobby...",
-  "online.game.result.leave": "LEAVE ROOM"
+  "online.game.result.leave": "LEAVE ROOM",
+  "online.game.result.timeoutYou": "You did not come back in time."
 }

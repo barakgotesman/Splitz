@@ -10,6 +10,41 @@ export interface EmoteBarProps {
   readonly panel: EmotePanel;
   /** The room, to put names on received emotes. */
   readonly snapshot: RoomSnapshot;
+  /** Leave out the received emotes (the screen shows them elsewhere). */
+  readonly hideReceived?: boolean;
+}
+
+/**
+ * The emotes received from the players, each with the sender's name, in a polite live region so
+ * screen readers hear them too.
+ * @param props - Component props.
+ * @param props.panel - State from `useEmotePanel`.
+ * @param props.snapshot - The room, for names.
+ * @returns The live region.
+ */
+export function ReceivedEmotes({ panel, snapshot }: EmoteBarProps) {
+  const { t } = useI18n();
+  /**
+   * Finds the name of a seat.
+   * @param seat - The seat.
+   * @returns The player's name, or an empty string for an empty seat.
+   */
+  const nameOf = (seat: 'p1' | 'p2'): string => snapshot.players.find((p) => p.player === seat)?.name ?? '';
+  return (
+    <div role="status" aria-live="polite" className="flex flex-wrap gap-gutter-xs min-h-[32px]" data-testid="emotes-received">
+      {panel.shown.map((item) => (
+        <span
+          key={item.id}
+          className="inline-flex items-center gap-gutter-xs bg-tertiary-container text-on-tertiary-container border-2 border-outline rounded px-gutter-sm py-gutter-xs font-label text-label-sm shadow-lip-xs"
+        >
+          <Icon name={EMOTE_ICONS[item.emote]} className="text-title-md" />
+          <span>
+            <bdi>{nameOf(item.from)}</bdi>: {t(EMOTE_KEYS[item.emote])}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -18,16 +53,11 @@ export interface EmoteBarProps {
  * @param props - Component props.
  * @param props.panel - State from `useEmotePanel`.
  * @param props.snapshot - The room, for names.
+ * @param props.hideReceived - Leave out the received emotes.
  * @returns The emote area.
  */
-export function EmoteBar({ panel, snapshot }: EmoteBarProps) {
+export function EmoteBar({ panel, snapshot, hideReceived = false }: EmoteBarProps) {
   const { t } = useI18n();
-  /**
-   * Finds the name of a seat.
-   * @param seat - The seat.
-   * @returns The player's name, or an empty string for an empty seat.
-   */
-  const nameOf = (seat: 'p1' | 'p2'): string => snapshot.players.find((p) => p.player === seat)?.name ?? '';
   const hint = panel.error
     ? t(ONLINE_ERROR_KEYS[panel.error])
     : panel.cooling
@@ -39,19 +69,7 @@ export function EmoteBar({ panel, snapshot }: EmoteBarProps) {
       <h2 id="emotes-title" className="font-title text-title-md text-on-surface">
         {t('lobby.emotes.title')}
       </h2>
-      <div role="status" aria-live="polite" className="flex flex-wrap gap-gutter-xs min-h-[32px]" data-testid="emotes-received">
-        {panel.shown.map((item) => (
-          <span
-            key={item.id}
-            className="inline-flex items-center gap-gutter-xs bg-tertiary-container text-on-tertiary-container border-2 border-outline rounded px-gutter-sm py-gutter-xs font-label text-label-sm shadow-lip-xs"
-          >
-            <Icon name={EMOTE_ICONS[item.emote]} className="text-title-md" />
-            <span>
-              <bdi>{nameOf(item.from)}</bdi>: {t(EMOTE_KEYS[item.emote])}
-            </span>
-          </span>
-        ))}
-      </div>
+      {!hideReceived && <ReceivedEmotes panel={panel} snapshot={snapshot} />}
       <div className="grid grid-cols-3 gap-gutter-sm">
         {EMOTES.map((emote) => (
           <button

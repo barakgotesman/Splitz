@@ -176,7 +176,7 @@ describe('LobbyScreen', () => {
       you: { player: 'p2', isHost: true },
     });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Fog' })).toBeTruthy());
-    expect(screen.getByTestId('lobby-announce').textContent).toMatch(/host now/i);
+    await waitFor(() => expect(screen.getByTestId('lobby-announce').textContent).toMatch(/host now/i));
     expect(screen.getByText('HOST ONLY')).toBeTruthy();
   });
 
