@@ -17,6 +17,10 @@ export function statusMessage(game: ResolvedGame, controller: GameController, t:
   if (controller.aiFailed) return { key: 'game.ai.failed' };
 
   if (match.modifier === 'secret-moves') {
+    if (controller.revealSeat) {
+      const next = controller.revealSeat === 'p1' ? 'p2' : 'p1';
+      return { key: 'game.status.revealPass', params: { name: seatLabels(game, next, t).sentence } };
+    }
     const submittedViewer = match.state.pending[viewer] !== null;
     if (submittedViewer) {
       const other = viewer === 'p1' ? 'p2' : 'p1';

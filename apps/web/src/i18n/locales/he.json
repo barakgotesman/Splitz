@@ -187,5 +187,18 @@
   "game.reveal.howWorks": "איך עובד {modifier}",
   "game.reveal.announce": "החוק המיוחד של המשחק: {modifier}",
   "game.reveal.enter": "כניסה לזירה",
-  "game.reveal.noneBody": "משחק רגיל: חוקי הבסיס בלבד, בלי חוק מיוחד."
+  "game.reveal.noneBody": "משחק רגיל: חוקי הבסיס בלבד, בלי חוק מיוחד.",
+  "setup2p.pageTitle": "ספליץ - 2 שחקנים",
+  "setup2p.title": "2 שחקנים",
+  "setup2p.player1": "שחקן 1",
+  "setup2p.player2": "שחקן 2",
+  "setup2p.nameLabel": "שם",
+  "setup2p.nameError": "הזינו שם של 1 עד 12 תווים.",
+  "setup2p.picked": "נבחר: {blob}",
+  "setup2p.blobOption": "{player}: {blob}",
+  "setup2p.blobTaken": "{blob} תפוס על ידי {player}",
+  "setup2p.clashNote": "לכל שחקן דרוש לוב אחר.",
+  "setup2p.start": "התחל קרב זוגי",
+  "game.status.revealPass": "המהלכים נחשפו. העבירו את המכשיר ל{name}.",
+  "game.reveal.pass": "מעבירים את המכשיר"
 }

@@ -68,6 +68,15 @@ export function ModifierPanel({ controller, opponentName }: ModifierPanelProps) 
     );
   }
 
+  if (match.modifier === 'secret-moves' && controller.revealSeat) {
+    return (
+      <button type="button" onClick={controller.finishReveal} className={buttonClasses('primary', 'min-h-[52px] w-full')}>
+        <Icon name="swap_horiz" className="text-title-md" />
+        <span>{t('game.reveal.pass')}</span>
+      </button>
+    );
+  }
+
   if (match.modifier === 'secret-moves') {
     const mine = match.state.pending[viewer] !== null;
     return (
