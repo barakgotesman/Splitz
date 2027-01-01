@@ -19,6 +19,7 @@ export function SoundToggle({ soundOn, onToggle }: SoundToggleProps) {
   return (
     <button
       type="button"
+      data-sfx="toggle"
       aria-label={t('sound.toggle')}
       aria-pressed={soundOn}
       onClick={onToggle}
