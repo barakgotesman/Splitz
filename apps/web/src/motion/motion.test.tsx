@@ -8,6 +8,8 @@ import { slideOffset } from './direction';
 import { motionEnabled, setMotionOverride } from './enabled';
 import { gsap } from './gsap';
 import { createReelTimeline } from './reel';
+import { useCelebration } from './useCelebration';
+import type { CelebrationTone } from './useCelebration';
 import { useScreenEntrance } from './useScreenEntrance';
 import { staggerEach, useStagger } from './useStagger';
 import { usePop } from './usePop';
@@ -81,6 +83,18 @@ function Pulse({ n }: { n: number }) {
   const ref = useRef<HTMLSpanElement | null>(null);
   usePop(ref, n);
   return <span ref={ref} data-testid="pulse">{n}</span>;
+}
+
+/**
+ * A banner with the result celebration.
+ * @param props - Component props.
+ * @param props.tone - How the match ended.
+ * @returns The element.
+ */
+function Banner({ tone }: { tone: CelebrationTone }) {
+  const ref = useRef<HTMLElement | null>(null);
+  useCelebration(ref, tone);
+  return <section ref={ref} data-testid="banner">banner</section>;
 }
 
 beforeEach(() => {
@@ -268,5 +282,36 @@ describe('createReelTimeline', () => {
     expect(done).toHaveBeenCalledTimes(1);
     expect(steps.at(-1)).toBe(2);
     timeline.kill();
+  });
+});
+
+describe('useCelebration', () => {
+  beforeEach(() => setMotionOverride(true));
+
+  it('throws confetti for a win and removes it when it ends or the screen closes', () => {
+    const { unmount } = render(<Banner tone="win" />);
+    finishAll();
+    finishAll();
+    expect(document.querySelector('[data-testid="confetti"]')).toBeNull();
+    unmount();
+    expect(alive()).toBe(0);
+  });
+
+  it('removes a running burst on unmount', () => {
+    const { unmount } = render(<Banner tone="win" />);
+    act(() => {
+      gsap.globalTimeline.getChildren(true, true, true)[0]?.progress(1);
+    });
+    expect(document.querySelector('[data-testid="confetti"]')).not.toBeNull();
+    unmount();
+    expect(document.querySelector('[data-testid="confetti"]')).toBeNull();
+    expect(alive()).toBe(0);
+  });
+
+  it.each(['lose', 'draw'] as const)('shakes or pulses the banner for a %s and leaves no inline style', (tone) => {
+    const { getByTestId } = render(<Banner tone={tone} />);
+    expect(alive()).toBeGreaterThan(0);
+    finishAll();
+    expect(getByTestId('banner').getAttribute('style') ?? '').not.toMatch(/transform|opacity/);
   });
 });

@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArcadeButton, Icon, PageFrame } from '../../components';
+import { ArcadeButton, CountUp, Icon, PageFrame } from '../../components';
 import { useI18n } from '../../i18n';
+import { MOTION_CONFIG, useCelebration } from '../../motion';
 import { parseResultState } from '../game/gameSetup';
 import type { ResultState } from '../game';
 import { BOARD_KEYS, MODIFIER_KEYS } from '../setup';
@@ -28,6 +29,8 @@ function ResultContent({ state }: { state: ResultState }) {
   const navigate = useNavigate();
   const view = useMemo(() => buildResultView(state, t), [state, t]);
   useRecordMatch(state);
+  const bannerRef = useRef<HTMLElement | null>(null);
+  useCelebration(bannerRef, view.tone);
 
   useEffect(() => {
     document.title = t('result.pageTitle');
@@ -39,6 +42,7 @@ function ResultContent({ state }: { state: ResultState }) {
     <PageFrame className="justify-between gap-gutter-lg">
       <main className="flex flex-col gap-gutter-lg flex-1 justify-center">
         <section
+          ref={bannerRef}
           data-testid="result-banner"
           data-stagger
           data-tone={view.tone}
@@ -65,9 +69,11 @@ function ResultContent({ state }: { state: ResultState }) {
               <span className={`font-label text-label-sm max-w-full break-words ${seat.seat === 'p1' ? 'text-primary' : 'text-secondary'}`}>
                 {seat.typed ? <bdi>{seat.label}</bdi> : seat.label}
               </span>
-              <span dir="ltr" className="font-mono text-mono-lg tabular-nums text-on-surface">
-                {seat.score}
-              </span>
+              <CountUp
+                value={seat.score}
+                count={{ fromZero: true, duration: MOTION_CONFIG.count.resultDuration, delay: MOTION_CONFIG.count.resultDelay }}
+                className="font-mono text-mono-lg tabular-nums text-on-surface"
+              />
             </div>
           ))}
         </section>
