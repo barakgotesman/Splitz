@@ -27,7 +27,9 @@ import type { MachineAssets } from './machines';
 import { buildKioskMachine, buildOnlineCabinet } from './machinesExtra';
 import { machineMarqueeTexture, machineScreenSize, paintMachineScreen } from './screens';
 import { pickMachine, toNdc } from './pick';
-import { isLowPower } from './webgl';
+import { isLowPower, isMobileDevice, textureLimit } from './webgl';
+import { RoomBuildError } from './buildError';
+import type { BuildStage } from './buildError';
 import { addRows, buildCabinetRows } from './rows';
 import {
   FONT_CRT,
@@ -37,6 +39,7 @@ import {
   glowTexture,
   haloTexture,
   makeDrawing,
+  setTextureSizeLimit,
   marqueeTexture,
   marqueeArtTexture,
   sunWallTexture,
@@ -83,14 +86,49 @@ function hash(n: number): number {
  * @throws If WebGL is not available.
  */
 export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRendererOptions): RoomRenderer {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  const track: { stage: BuildStage; cleanup: (() => void) | null } = { stage: 'renderer', cleanup: null };
+  try {
+    return buildRoom(canvas, options, track);
+  } catch (error) {
+    // Give back what the half-built room held, then say which step failed.
+    try {
+      track.cleanup?.();
+    } catch {
+      // Nothing more can be done.
+    }
+    throw new RoomBuildError(track.stage, error);
+  }
+}
+
+/**
+ * Builds the room. Split from {@link createRoomRenderer} only so a failure can be reported with the
+ * step it happened in (`track.stage`) and so the partly built room is freed.
+ * @param canvas - The canvas to draw on.
+ * @param options - Renderer options.
+ * @param track - Receives the current build step and a cleanup for a failed build.
+ * @param track.stage - The build step in progress.
+ * @param track.cleanup - Frees what a failed build left behind.
+ * @returns The renderer handle.
+ * @throws If any step fails.
+ */
+function buildRoom(canvas: HTMLCanvasElement, options: RoomRendererOptions, track: { stage: BuildStage; cleanup: (() => void) | null }): RoomRenderer {
+  const reduced = options.scene === 'reduced';
+  const lite = isLowPower() || reduced;
+  const mobile = isMobileDevice();
+  // Phones and slow devices: no MSAA (it costs the most fill) and let the system choose the GPU.
+  const renderer = new WebGLRenderer({ canvas, antialias: !mobile && !lite, alpha: false, powerPreference: lite ? 'default' : 'high-performance' });
+  track.cleanup = () => renderer.dispose();
+  setTextureSizeLimit(textureLimit(renderer.capabilities.maxTextureSize));
+  let shaderFailed = false;
+  renderer.debug.onShaderError = () => {
+    shaderFailed = true;
+  };
   renderer.setClearColor(new Color(C.night), 1);
   const scene = new Scene();
   scene.fog = new FogExp2(ROOM_CONFIG.fog.color, ROOM_CONFIG.fog.density);
   const camera = new PerspectiveCamera(60, 1, 0.05, 60);
   const kit = createKit();
   const { shell } = ROOM_CONFIG;
-  const lite = isLowPower();
   const assets: MachineAssets = {
     kit,
     glow: kit.own(glowTexture()),
@@ -119,6 +157,7 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
     return material;
   }
 
+  track.stage = 'shell';
   // ----- the shell: carpet, end wall mural, side walls, ceiling
   const depth = shell.frontZ - shell.backZ;
   const midZ = (shell.frontZ + shell.backZ) / 2;
@@ -171,6 +210,7 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
     pool.position.set(0, 0.012, z);
   }
 
+  track.stage = 'machines';
   // ----- the machines: hand-built ones you can tap, and the repeated scenery cabinets
   const mergedGeometries: BufferGeometry[] = [];
   const machines = new Group();
@@ -254,14 +294,18 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   const sideArt = Array.from({ length: SIDE_ART_VARIANTS }, (_, v) => kit.own(sideArtTexture(v)));
   const rows = buildCabinetRows({ games: screens.textures, sideArt, marqueeArt: kit.own(marqueeArtTexture()), bulbs, glare: assets.glare, glow: assets.glow });
   addRows(scene, rows);
+  track.stage = 'props';
   const props = buildProps(assets, screens.textures.racer);
   scene.add(props.group);
-  const crowd = buildCrowd(kit, lite);
+  track.stage = 'crowd';
+  const crowd = reduced ? { group: new Group(), update: () => undefined } : buildCrowd(kit, lite);
   scene.add(crowd.group);
-  const ceilingFittings = buildCeiling(kit, kit.own(shaftTexture()), lite);
+  track.stage = 'ceiling';
+  const ceilingFittings = reduced ? { group: new Group(), update: () => undefined, dispose: () => undefined } : buildCeiling(kit, kit.own(shaftTexture()), lite);
   scene.add(ceilingFittings.group);
   addGlow(scene, assets, C.mint, 3.6, 3, 0.22).position.set(heroX, 1.9, shell.backZ + 0.05);
 
+  track.stage = 'lights';
   // ----- lights: a dim indigo ambient and coloured spills; the machines are the light
   scene.add(new AmbientLight('#4A4088', 1.1));
   /**
@@ -281,15 +325,19 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   }
   light(C.mint, 9, 6, 0, 1.8, heroZ + 1.6);
   light(C.cherryGlow, 9, 8, -1.6, 2.6, 2);
-  light(C.cobalt, 10, 8, 1.6, 2.6, 0);
-  light(C.violet, 8, 8, -1.2, 2.4, -2);
-  light(C.warm, 8, 9, 0, 3.4, 5);
+  if (!reduced) light(C.cobalt, 10, 8, 1.6, 2.6, 0);
+  if (!reduced) {
+    light(C.violet, 8, 8, -1.2, 2.4, -2);
+    light(C.warm, 8, 9, 0, 3.4, 5);
+  }
 
+  track.stage = 'camera';
   // ----- camera, sizing, picking
   let pose: CameraPose = { position: [0, 1.5, 5], lookAt: [0, 1.5, 0], up: [0, 1, 0], fov: 60 };
   let sway = 1;
   let paused = false;
   let disposed = false;
+  let contextLost = false;
   let raf = 0;
   let lastCalls = 0;
   const raycaster = new Raycaster();
@@ -420,7 +468,7 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
    */
   function frame(now: number): void {
     raf = 0;
-    if (disposed || paused) return;
+    if (disposed || paused || contextLost) return;
     draw(now);
     if (!options.reducedMotion) requestFrame();
   }
@@ -430,7 +478,7 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
    * @returns Nothing.
    */
   function requestFrame(): void {
-    if (raf === 0 && !disposed && !paused) raf = requestAnimationFrame(frame);
+    if (raf === 0 && !disposed && !paused && !contextLost) raf = requestAnimationFrame(frame);
   }
 
   /**
@@ -577,6 +625,37 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   refreshLabels();
   resize();
 
+  // Context loss (a phone under memory pressure, a GPU reset): stop drawing, and draw again when it is back.
+  /**
+   * Keeps the browser from giving up on the context, and pauses drawing until it returns.
+   * @param event - The lost event.
+   * @returns Nothing.
+   */
+  function onContextLost(event: Event): void {
+    event.preventDefault();
+    contextLost = true;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    options.onContext('lost');
+  }
+  /**
+   * Resumes drawing; three.js re-creates its GPU objects on its own.
+   * @returns Nothing.
+   */
+  function onContextRestored(): void {
+    contextLost = false;
+    for (const id of MACHINE_IDS) surfaces[id].texture.needsUpdate = true;
+    options.onContext('restored');
+    requestFrame();
+  }
+  canvas.addEventListener('webglcontextlost', onContextLost);
+  canvas.addEventListener('webglcontextrestored', onContextRestored);
+
+  // One real frame now, so a shader or texture problem fails here, with a reason, instead of as a blank canvas later.
+  track.stage = 'first-render';
+  draw(performance.now());
+  if (shaderFailed) throw new Error('A shader failed to compile or link');
+
   return {
     setPose: (next, swayAmount) => {
       pose = next;
@@ -605,6 +684,8 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
     dispose: () => {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);

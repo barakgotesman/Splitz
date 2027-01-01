@@ -7,6 +7,7 @@ import type { MachineId } from '../../rendering/room';
 import { CrtToggle, requestCrtPowerOn } from '../crt';
 import { useSoundSetting } from '../home/useSoundSetting';
 import { markDeparture, lastMachine } from './departure';
+import { recordNote } from './diagnostics';
 import { DESTINATIONS, machineForPath } from './destinations';
 import { Dock } from './Dock';
 import { buildRoomLabels } from './labels';
@@ -22,7 +23,7 @@ export interface RoomStageProps {
   /** The machine the player just came back from (plays the way out), or null. */
   readonly returningFrom: MachineId | null;
   /** Called if the renderer cannot start, so the layout can show the classic Home. */
-  readonly onFail: () => void;
+  readonly onFail: (error: unknown) => void;
 }
 
 const PILL =
@@ -117,6 +118,7 @@ export function RoomStage({ reducedMotion, returningFrom, onFail }: RoomStagePro
         onAspect={controller.onAspect}
         onRenderer={controller.onRenderer}
         onFail={onFail}
+        onNote={recordNote}
       />
 
       <h1 className="sr-only">{t('room.scene')}</h1>

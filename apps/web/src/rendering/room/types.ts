@@ -78,6 +78,10 @@ export interface RoomRendererOptions {
   readonly onPick: (machine: MachineId) => void;
   /** Called when the pointer moves over a machine (or away from all of them, with null). Mouse only. */
   readonly onHover: (machine: MachineId | null) => void;
+  /** How much to build: the full room, or a reduced one (no crowd, no ceiling fittings, fewer lights) for devices that failed the full build. */
+  readonly scene: 'full' | 'reduced';
+  /** Called when the graphics context is lost or comes back. */
+  readonly onContext: (event: 'lost' | 'restored') => void;
   /** Called whenever the drawing size changes, with width / height. */
   readonly onAspect: (aspect: number) => void;
   /** Called while a finger or mouse drags on the room: horizontal movement in CSS pixels, and the canvas width. */

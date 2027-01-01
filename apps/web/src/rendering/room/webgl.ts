@@ -21,3 +21,24 @@ export function isLowPower(): boolean {
   const memory = typeof navigator === 'undefined' ? 8 : (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
   return cores <= 4 || memory <= 2;
 }
+
+/**
+ * A rough check for phones and tablets (touch first, small screens), where the room draws with less
+ * anti-aliasing and smaller textures.
+ * @returns True on a mobile device.
+ */
+export function isMobileDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+}
+
+/**
+ * The biggest canvas texture the room may make: what the graphics card supports, and no more than
+ * 2048 on a mobile device.
+ * @param maxTextureSize - `MAX_TEXTURE_SIZE` reported by the context.
+ * @returns The limit in pixels.
+ */
+export function textureLimit(maxTextureSize: number): number {
+  const cap = isMobileDevice() ? 2048 : 4096;
+  return Math.max(256, Math.min(maxTextureSize || cap, cap));
+}

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { detectWebGL } from '../../rendering/room/webgl';
+import { fallbackReason, recordFallbackReason, recordRendererFailure } from './diagnostics';
 import { decideRoomMode } from './fallback';
 import type { RoomMode } from './fallback';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
@@ -11,8 +12,8 @@ export interface RoomEnvironment {
   readonly mode: RoomMode;
   /** True when the player asked for less motion. */
   readonly reducedMotion: boolean;
-  /** Tells the environment that the renderer could not start, so the classic Home takes over. */
-  readonly reportFailure: () => void;
+  /** Tells the environment that the renderer could not start (with the error), so the classic Home takes over. */
+  readonly reportFailure: (error: unknown) => void;
 }
 
 /**
@@ -27,6 +28,19 @@ export function useRoomEnvironment(): RoomEnvironment {
   const reducedMotion = usePrefersReducedMotion();
   const forced = useMediaQuery('(forced-colors: active)');
   const moreContrast = useMediaQuery('(prefers-contrast: more)');
-  const mode = decideRoomMode({ webgl, rendererFailed, reducedMotion, forcedColors: forced || moreContrast });
-  return { mode, reducedMotion, reportFailure: () => setRendererFailed(true) };
+  const caps = { webgl, rendererFailed, reducedMotion, forcedColors: forced || moreContrast };
+  const mode = decideRoomMode(caps);
+  const reason = fallbackReason(caps);
+  // Remember why the classic Home is showing (for the ?debug=room panel).
+  useEffect(() => {
+    if (reason !== 'renderer-failed') recordFallbackReason(reason);
+  }, [reason]);
+  return {
+    mode,
+    reducedMotion,
+    reportFailure: (error) => {
+      recordRendererFailure(error);
+      setRendererFailed(true);
+    },
+  };
 }

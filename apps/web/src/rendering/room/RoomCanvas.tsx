@@ -22,8 +22,10 @@ export interface RoomCanvasProps {
   readonly onAspect: (aspect: number) => void;
   /** Called once the renderer exists, and with null when it is gone. The owner drives it from there. */
   readonly onRenderer: (renderer: RoomRenderer | null) => void;
-  /** Called if the renderer cannot start (no WebGL), so the owner can show a fallback. */
-  readonly onFail: () => void;
+  /** Called if the renderer cannot start even with the reduced scene, with the error, so the owner can show a fallback. */
+  readonly onFail: (error: unknown) => void;
+  /** Called with a short note about something that happened to the renderer (a failed full build, a lost context), for diagnostics. */
+  readonly onNote: (note: string) => void;
 }
 
 /**
@@ -41,22 +43,31 @@ export interface RoomCanvasProps {
  * @param props.onAspect - Aspect callback.
  * @param props.onRenderer - Renderer handle callback.
  * @param props.onFail - Failure callback.
+ * @param props.onNote - Diagnostics callback.
  * @returns The canvas element.
  */
-export function RoomCanvas({ labels, dir, reducedMotion, onPick, onHover, onDrag, onDragEnd, onAspect, onRenderer, onFail }: RoomCanvasProps) {
+export function RoomCanvas({ labels, dir, reducedMotion, onPick, onHover, onDrag, onDragEnd, onAspect, onRenderer, onFail, onNote }: RoomCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<RoomRenderer | null>(null);
   // Latest values, read by the renderer callbacks without recreating it.
-  const latest = useRef({ labels, dir, onPick, onHover, onDrag, onDragEnd, onAspect, onRenderer, onFail });
-  latest.current = { labels, dir, onPick, onHover, onDrag, onDragEnd, onAspect, onRenderer, onFail };
+  const latest = useRef({ labels, dir, onPick, onHover, onDrag, onDragEnd, onAspect, onRenderer, onFail, onNote });
+  latest.current = { labels, dir, onPick, onHover, onDrag, onDragEnd, onAspect, onRenderer, onFail, onNote };
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     let renderer: RoomRenderer;
-    try {
-      renderer = createRoomRenderer(canvas, {
+    let lostTimer = 0;
+    /**
+     * Builds the room with the given amount of scenery.
+     * @param scene - 'full' or 'reduced'.
+     * @returns The renderer.
+     * @throws If building fails.
+     */
+    const build = (scene: 'full' | 'reduced'): RoomRenderer =>
+      createRoomRenderer(canvas, {
         reducedMotion,
+        scene,
         dir: latest.current.dir,
         labels: latest.current.labels,
         onPick: (machine) => latest.current.onPick(machine),
@@ -64,10 +75,25 @@ export function RoomCanvas({ labels, dir, reducedMotion, onPick, onHover, onDrag
         onDrag: (dx, width) => latest.current.onDrag(dx, width),
         onDragEnd: (velocity) => latest.current.onDragEnd(velocity),
         onAspect: (aspect) => latest.current.onAspect(aspect),
+        onContext: (event) => {
+          latest.current.onNote(`context ${event}`);
+          window.clearTimeout(lostTimer);
+          // A context that does not come back within a few seconds means the room cannot be shown.
+          if (event === 'lost') lostTimer = window.setTimeout(() => latest.current.onFail(new Error('WebGL context lost and not restored')), 4000);
+        },
       });
+    try {
+      try {
+        renderer = build('full');
+      } catch (error) {
+        console.error('Room renderer failed, trying the reduced scene', error);
+        latest.current.onNote(`full scene failed: ${error instanceof Error ? error.message : String(error)}`);
+        renderer = build('reduced');
+        latest.current.onNote('running the reduced scene');
+      }
     } catch (error) {
       console.error('Room renderer failed to start', error);
-      latest.current.onFail();
+      latest.current.onFail(error);
       return undefined;
     }
     rendererRef.current = renderer;
@@ -75,6 +101,7 @@ export function RoomCanvas({ labels, dir, reducedMotion, onPick, onHover, onDrag
     const observer = new ResizeObserver(() => renderer.resize());
     observer.observe(canvas);
     return () => {
+      window.clearTimeout(lostTimer);
       observer.disconnect();
       latest.current.onRenderer(null);
       renderer.dispose();

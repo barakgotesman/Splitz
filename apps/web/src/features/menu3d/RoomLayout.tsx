@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { CRT_CONFIG, useCrtSetting } from '../crt';
 import { MENU3D_CONFIG } from './config';
+import { DebugPanel } from './DebugPanel';
 import { consumeDeparture } from './departure';
 import { RoomStageLazy } from './lazy';
 import { ROOM_PATH } from './paths';
@@ -45,7 +46,8 @@ function ScreenHost({ children }: { children: ReactNode }) {
  * @returns The layout element.
  */
 export function RoomLayout({ fallback }: { fallback: ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const debug = new URLSearchParams(search).get('debug') === 'room';
   const env = useRoomEnvironment();
   const { crtOn } = useCrtSetting();
   // With the CRT effect on, wide windows show the app inside the phone-width cabinet column; the room must fit that column.
@@ -58,7 +60,14 @@ export function RoomLayout({ fallback }: { fallback: ReactNode }) {
   // Captured once, when the layout mounts: are we coming back from a screen? (The game unmounts the layout.)
   const [returningFrom] = useState(consumeDeparture);
 
-  if (env.mode === 'classic' || !armed) return atRoom ? <>{fallback}</> : <Outlet />;
+  if (env.mode === 'classic' || !armed) {
+    return (
+      <>
+        {debug && atRoom ? <DebugPanel /> : null}
+        {atRoom ? fallback : <Outlet />}
+      </>
+    );
+  }
 
   return (
     <div
@@ -69,6 +78,7 @@ export function RoomLayout({ fallback }: { fallback: ReactNode }) {
       <Suspense fallback={null}>
         <RoomStageLazy reducedMotion={env.reducedMotion} returningFrom={returningFrom} onFail={env.reportFailure} />
       </Suspense>
+      {debug && atRoom ? <DebugPanel /> : null}
       {atRoom ? null : (
         <ScreenHost>
           <Outlet />
@@ -76,4 +86,13 @@ export function RoomLayout({ fallback }: { fallback: ReactNode }) {
       )}
     </div>
   );
+}
+
+/**
+ * The old "/room" address: goes to the room at "/" and keeps the query (for example `?debug=room`).
+ * @returns A redirect element.
+ */
+export function RoomRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: ROOM_PATH, search }} replace />;
 }
