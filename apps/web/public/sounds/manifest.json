@@ -1,0 +1,186 @@
+{
+  "sounds": [
+    {
+      "id": "ui_tap",
+      "file": "ui_tap.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 100
+    },
+    {
+      "id": "ui_back",
+      "file": "ui_back.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 160
+    },
+    {
+      "id": "ui_toggle",
+      "file": "ui_toggle.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 50
+    },
+    {
+      "id": "piece_select",
+      "file": "piece_select.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 60
+    },
+    {
+      "id": "move_split",
+      "file": "move_split.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 160
+    },
+    {
+      "id": "move_jump",
+      "file": "move_jump.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 300
+    },
+    {
+      "id": "convert",
+      "file": "convert.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 340
+    },
+    {
+      "id": "invalid",
+      "file": "invalid.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 260
+    },
+    {
+      "id": "your_turn",
+      "file": "your_turn.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 550
+    },
+    {
+      "id": "pass_turn",
+      "file": "pass_turn.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 400
+    },
+    {
+      "id": "wall_appear",
+      "file": "wall_appear.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 300
+    },
+    {
+      "id": "floor_warning",
+      "file": "floor_warning.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 420
+    },
+    {
+      "id": "floor_shift",
+      "file": "floor_shift.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 700
+    },
+    {
+      "id": "card_shield",
+      "file": "card_shield.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 600
+    },
+    {
+      "id": "card_block",
+      "file": "card_block.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 400
+    },
+    {
+      "id": "card_double",
+      "file": "card_double.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 500
+    },
+    {
+      "id": "secret_reveal",
+      "file": "secret_reveal.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 1300
+    },
+    {
+      "id": "fog_roll",
+      "file": "fog_roll.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 900
+    },
+    {
+      "id": "emote_pop",
+      "file": "emote_pop.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 140
+    },
+    {
+      "id": "match_start",
+      "file": "match_start.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 900
+    },
+    {
+      "id": "countdown_tick",
+      "file": "countdown_tick.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 60
+    },
+    {
+      "id": "win",
+      "file": "win.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 2000
+    },
+    {
+      "id": "lose",
+      "file": "lose.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 1800
+    },
+    {
+      "id": "draw",
+      "file": "draw.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 1200
+    },
+    {
+      "id": "music_menu",
+      "file": "music_menu.wav",
+      "kind": "music",
+      "loop": true,
+      "durationMs": 30476
+    },
+    {
+      "id": "music_game",
+      "file": "music_game.wav",
+      "kind": "music",
+      "loop": true,
+      "durationMs": 34286
+    }
+  ]
+}
