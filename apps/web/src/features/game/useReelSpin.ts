@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { SPECIAL_MODIFIER_IDS } from '@splitz/shared';
 import type { ModifierId } from '@splitz/shared';
+import { createReelTimeline, motionEnabled, useGSAP } from '../../motion';
 import { GAME_CONFIG } from './config';
 
 /** What `useReelSpin` returns. */
@@ -13,8 +14,10 @@ export interface ReelState {
 
 /**
  * Drives the modifier reel: while spinning, the lit row steps through the modifiers, then it stops
- * on the chosen one. With reduced motion, or when the player picked the modifier themselves, it
- * is locked at once.
+ * on the chosen one. With motion on, one GSAP timeline runs the spin: it decelerates and overshoots
+ * by a row before settling, and ends exactly `reelSpinMs` later. Where motion is off only for tests
+ * or tooling (no reduced-motion preference), the original fixed-step interval does the same job.
+ * With reduced motion, or when the player picked the modifier themselves, it is locked at once.
  * @param target - The modifier the reel stops on.
  * @param spin - True to spin (the modifier was random).
  * @returns The lit row and whether the reel is locked.
@@ -25,10 +28,22 @@ export function useReelSpin(target: ModifierId, spin: boolean): ReelState {
   const animate = spin && !reduced;
   const [state, setState] = useState<ReelState>({ lit: animate ? 0 : targetIndex, locked: !animate });
 
-  useEffect(() => {
+  useGSAP(() => {
     if (!animate) {
       setState({ lit: targetIndex, locked: true });
       return undefined;
+    }
+    if (motionEnabled()) {
+      const timeline = createReelTimeline({
+        rows: SPECIAL_MODIFIER_IDS.length,
+        target: targetIndex,
+        seconds: GAME_CONFIG.reelSpinMs / 1000,
+        onStep: (lit) => setState({ lit, locked: false }),
+        onDone: () => setState({ lit: targetIndex, locked: true }),
+      });
+      return () => {
+        timeline.kill();
+      };
     }
     let step = 0;
     const stepper = setInterval(() => {
@@ -43,7 +58,7 @@ export function useReelSpin(target: ModifierId, spin: boolean): ReelState {
       clearInterval(stepper);
       clearTimeout(stopper);
     };
-  }, [animate, targetIndex]);
+  }, { dependencies: [animate, targetIndex] });
 
   return state;
 }

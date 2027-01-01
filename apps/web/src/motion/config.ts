@@ -36,7 +36,7 @@ export const MOTION_CONFIG = {
   /** Idle bob of the blobs: a 3px two-frame hop. */
   bob: { distance: 3, duration: 0.45, spreadDelay: 0.18 },
   /** Modifier reveal. */
-  reveal: { overshoot: 1.7, loops: 2, badge: 0.25, rule: 0.22, rulePx: 10 },
+  reveal: { overshoot: 1.7, loops: 2, badge: 0.25, rule: { dim: 0.35, risePx: 10, duration: 0.22 } },
   /** Emote bubbles: pop in, then float away during the last part of their life. */
   bubble: { popIn: 0.18, floatOut: 0.3, floatPx: 14 },
   /** Result flavours. */

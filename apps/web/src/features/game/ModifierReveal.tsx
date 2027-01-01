@@ -1,8 +1,10 @@
+import { useRef } from 'react';
 import { SPECIAL_MODIFIER_IDS } from '@splitz/shared';
 import type { ModifierId } from '@splitz/shared';
 import { Icon, PageFrame, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
 import type { TranslationKey } from '../../i18n';
+import { usePopIn, useRevealRise } from '../../motion';
 import { MODIFIER_KEYS } from '../setup';
 import { MODIFIER_ICONS } from './config';
 import { useReelSpin } from './useReelSpin';
@@ -15,6 +17,22 @@ const RULE_KEYS: Readonly<Record<ModifierId, TranslationKey>> = {
   'power-cards': 'howTo.mod.cards.body',
   fog: 'howTo.mod.fog.body',
 };
+
+/**
+ * The ACTIVE badge of the lit row; it pops in the moment the reel locks.
+ * @param props - Component props.
+ * @param props.label - The translated badge text.
+ * @returns The badge element.
+ */
+function ActiveBadge({ label }: { label: string }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  usePopIn(ref);
+  return (
+    <span ref={ref} className="font-label text-label-sm px-gutter-xs py-1 bg-surface-dim text-primary rounded">
+      {label}
+    </span>
+  );
+}
 
 /** Props for `ModifierReveal`. */
 export interface ModifierRevealProps {
@@ -39,6 +57,8 @@ export function ModifierReveal({ modifier, random, onEnter }: ModifierRevealProp
   const { t } = useI18n();
   const { lit, locked } = useReelSpin(modifier, random);
   const name = t(MODIFIER_KEYS[modifier]);
+  const ruleRef = useRef<HTMLElement | null>(null);
+  useRevealRise(ruleRef, locked);
 
   return (
     <PageFrame className="justify-between gap-gutter-lg">
@@ -73,7 +93,7 @@ export function ModifierReveal({ modifier, random, onEnter }: ModifierRevealProp
                     <span className={on ? 'font-headline text-headline-md' : 'font-title text-title-md'}>{t(MODIFIER_KEYS[id])}</span>
                   </span>
                   {on && locked ? (
-                    <span className="font-label text-label-sm px-gutter-xs py-1 bg-surface-dim text-primary rounded">{t('game.reveal.active')}</span>
+                    <ActiveBadge label={t('game.reveal.active')} />
                   ) : (
                     !on && <Icon name={MODIFIER_ICONS[id]} className="text-title-md" />
                   )}
@@ -83,7 +103,7 @@ export function ModifierReveal({ modifier, random, onEnter }: ModifierRevealProp
           </ul>
         </section>
 
-        <article className="bg-surface-container-lowest border-2 border-outline rounded-md p-gutter-lg shadow-lip flex flex-col gap-gutter-xs">
+        <article ref={ruleRef} className="bg-surface-container-lowest border-2 border-outline rounded-md p-gutter-lg shadow-lip flex flex-col gap-gutter-xs">
           <h2 className="font-title text-title-lg text-primary">{t('game.reveal.howWorks', { modifier: name })}</h2>
           <p className="font-body text-body-md text-on-surface text-pretty">{t(RULE_KEYS[modifier])}</p>
         </article>

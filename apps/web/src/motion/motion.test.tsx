@@ -3,6 +3,7 @@ import { StrictMode, useRef } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CountUp } from '../components/CountUp';
+import { ConfirmDialog } from '../features/game/ConfirmDialog';
 import { burstConfetti } from './confetti';
 import { slideOffset } from './direction';
 import { motionEnabled, setMotionOverride } from './enabled';
@@ -313,5 +314,32 @@ describe('useCelebration', () => {
     expect(alive()).toBeGreaterThan(0);
     finishAll();
     expect(getByTestId('banner').getAttribute('style') ?? '').not.toMatch(/transform|opacity/);
+  });
+});
+
+describe('dialogs and StrictMode pops', () => {
+  beforeEach(() => setMotionOverride(true));
+
+  it('scales a dialog in over a fading backdrop and clears both afterwards', () => {
+    const { getByRole } = render(
+      <ConfirmDialog title="t" body="b" confirmLabel="ok" cancelLabel="no" onConfirm={() => undefined} onCancel={() => undefined} />,
+    );
+    const panel = getByRole('alertdialog');
+    expect(panel.style.opacity).toBe('0');
+    expect(panel.parentElement?.style.opacity).toBe('0');
+    // No blur anywhere: the backdrop is a plain fade.
+    expect(panel.parentElement?.className).not.toMatch(/blur/);
+    finishAll();
+    expect(panel.getAttribute('style') ?? '').not.toMatch(/opacity|transform/);
+    expect(panel.parentElement?.getAttribute('style') ?? '').not.toMatch(/opacity/);
+  });
+
+  it('does not pop on a StrictMode mount', () => {
+    render(
+      <StrictMode>
+        <Pulse n={1} />
+      </StrictMode>,
+    );
+    expect(alive()).toBe(0);
   });
 });

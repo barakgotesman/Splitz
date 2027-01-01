@@ -1,7 +1,7 @@
 import { useEffect, useId } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ONLINE_ERROR_KEYS } from '../../api-client';
-import { Icon, PageFrame, buttonClasses } from '../../components';
+import { Icon, PageFrame, SlideIn, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
 import { JOIN_CONFIG } from './config';
 import { ModeTabs } from './ModeTabs';
@@ -57,6 +57,8 @@ export function JoinRoomScreen() {
             className="bg-surface-container-lowest border-2 border-outline rounded-lg p-gutter-lg shadow-lip flex flex-col gap-gutter-lg"
           >
             <ModeTabs mode={form.mode} onChange={form.setMode} idBase={ids.tabs} />
+            {/* Switching tabs: the tab's own content fades in with a small rise (keyed on the mode). */}
+            <SlideIn key={form.mode} from="up">
             {hosting ? (
               <p className="font-body text-body-md text-on-surface-variant text-pretty">{t('join.host.explain')}</p>
             ) : (
@@ -89,6 +91,7 @@ export function JoinRoomScreen() {
               </span>
             </div>
             )}
+            </SlideIn>
 
             <div className="flex flex-col gap-gutter-xs">
               <label htmlFor={ids.name} className="font-label text-label-lg text-on-surface">
