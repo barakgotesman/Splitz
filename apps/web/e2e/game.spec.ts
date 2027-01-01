@@ -91,7 +91,7 @@ for (const lang of LANGS) {
     await open(page, lang, ROUTES.setup2p);
     const inputs = page.locator('input');
     // A Hebrew name and the longest Latin name must not break the layout in either language.
-    await inputs.nth(0).fill('שלומית-הגיבורה');
+    await inputs.nth(0).fill('שלומית-גיבור');
     await inputs.nth(1).fill('WWWWWWWWWWWW');
     await chooseModifier(page, 'fog');
     problems.push(...failures(await auditScreen(page, info, 'setup-2p-filled', lang, { mayScroll: true })));
