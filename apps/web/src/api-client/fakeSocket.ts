@@ -112,10 +112,11 @@ export function makeSnapshot(patch: Partial<RoomSnapshot> = {}): RoomSnapshot {
     code: 'ABCDE',
     phase: 'lobby',
     settings: { board: 'random', modifier: 'random' },
-    players: [{ player: 'p1', name: 'SAM', connected: true, isHost: true }],
+    players: [{ player: 'p1', name: 'SAM', connected: true, isHost: true, blob: 'goop' }],
     you: { player: 'p1', isHost: true },
     view: null,
     result: null,
+    resolved: null,
     ...patch,
   };
 }

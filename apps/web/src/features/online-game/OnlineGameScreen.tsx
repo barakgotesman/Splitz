@@ -13,13 +13,12 @@ import { ModifierReveal } from '../game/ModifierReveal';
 import { ScoreBar } from '../game/ScoreBar';
 import { useSoundSetting } from '../home/useSoundSetting';
 import { EmoteBar, ReceivedEmotes } from '../lobby/EmoteBar';
-import { SEAT_BLOBS } from '../lobby/config';
 import { ConnectionBanner, RoomGate } from '../lobby/RoomNotices';
 import { useEmotePanel } from '../lobby/useEmotePanel';
 import { useRoomRoute } from '../lobby/useRoomRoute';
 import { MODIFIER_KEYS } from '../setup/config';
 import { OnlineResult } from './OnlineResult';
-import { isFreshMatch, onlineSeats, onlineStatus } from './onlineView';
+import { isFreshMatch, onlineSeats, onlineStatus, seatBlobs } from './onlineView';
 import { useOnlineController } from './useOnlineController';
 import { useResultReveal } from './useResultReveal';
 
@@ -60,6 +59,7 @@ function OnlineMatch({
   const opponent = viewer === 'p1' ? 'p2' : 'p1';
 
   const seated = useMemo(() => onlineSeats(snapshot, t), [snapshot, t]);
+  const blobs = useMemo(() => seatBlobs(snapshot), [snapshot]);
   const labels = useMemo(() => ({ p1: seatLabels(seated, 'p1', t), p2: seatLabels(seated, 'p2', t) }), [seated, t]);
   const opponentSeat = snapshot.players.find((p) => p.player === opponent);
 
@@ -96,7 +96,7 @@ function OnlineMatch({
   return (
     <PageFrame className="justify-between gap-gutter-md py-gutter-md">
       <header className="flex flex-col gap-gutter-sm">
-        <ScoreBar labels={labels} blobs={SEAT_BLOBS} scores={controller.scores} active={active} locked={locked} />
+        <ScoreBar labels={labels} blobs={blobs} scores={controller.scores} active={active} locked={locked} />
         <div className="flex items-center justify-between gap-gutter-xs">
           <div className="px-gutter-sm py-gutter-xs bg-surface-container-lowest text-tertiary border-2 border-tertiary rounded inline-flex items-center gap-gutter-xs">
             <Icon name={MODIFIER_ICONS[snapshot.view.modifier]} className="text-title-md" />
@@ -135,7 +135,7 @@ function OnlineMatch({
             label={t('game.board.label')}
             describeCell={(at) => {
               const cell = scene.cells[at.row * GRID + at.col];
-              return cell ? describeSquare(cell, at, SEAT_BLOBS[viewer], t) : '';
+              return cell ? describeSquare(cell, at, blobs[viewer], t) : '';
             }}
             fallback={t('game.board.error')}
           />

@@ -18,6 +18,9 @@ describe('client payload validation', () => {
     expect(parseClientPayload('game:action', { action: { type: 'pass' } })).not.toBeNull();
     expect(parseClientPayload('emote:send', { emote: 'gg' })).toEqual({ emote: 'gg' });
     expect(parseClientPayload('room:leave', {})).toEqual({});
+    expect(parseClientPayload('room:create', { name: 'Dana', blob: 'plum' })).toEqual({ name: 'Dana', blob: 'plum' });
+    expect(parseClientPayload('room:join', { code: 'ABCDE', name: 'Ori', blob: 'zap' })).not.toBeNull();
+    expect(parseClientPayload('room:blob', { blob: 'poppy' })).toEqual({ blob: 'poppy' });
   });
 
   it('rejects malformed, hostile and unknown data', () => {
@@ -25,6 +28,10 @@ describe('client payload validation', () => {
     expect(parseClientPayload('room:create', { name: 'x'.repeat(65) })).toBeNull();
     expect(parseClientPayload('room:create', { name: 'Dana', admin: true })).toBeNull();
     expect(parseClientPayload('room:create', null)).toBeNull();
+    expect(parseClientPayload('room:create', { name: 'Dana', blob: 'lava' })).toBeNull();
+    expect(parseClientPayload('room:blob', { blob: 'lava' })).toBeNull();
+    expect(parseClientPayload('room:blob', {})).toBeNull();
+    expect(parseClientPayload('room:blob', { blob: 'zap', extra: 1 })).toBeNull();
     expect(parseClientPayload('room:settings', { board: 'lava', modifier: 'fog' })).toBeNull();
     expect(parseClientPayload('room:settings', { board: 'gates', modifier: 'lava' })).toBeNull();
     expect(parseClientPayload('emote:send', { emote: 'free text here' })).toBeNull();

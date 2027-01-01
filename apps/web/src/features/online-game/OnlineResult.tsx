@@ -81,7 +81,7 @@ export function OnlineResult({ snapshot, controller, onLeave }: OnlineResultProp
           <div className="bg-surface-container-lowest border-2 border-outline rounded p-gutter-sm flex flex-col gap-gutter-xs">
             <dt className="font-label text-label-sm text-on-surface-variant">{t('result.board')}</dt>
             <dd data-testid="result-board" className="font-body text-body-md">
-              {t(BOARD_KEYS[snapshot.settings.board])}
+              {t(BOARD_KEYS[view.board ?? snapshot.settings.board])}
             </dd>
           </div>
           <div className="bg-surface-container-lowest border-2 border-outline rounded p-gutter-sm flex flex-col gap-gutter-xs">

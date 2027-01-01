@@ -3,6 +3,7 @@ import { ONLINE_ERROR_KEYS } from '../../api-client';
 import { Icon, PageFrame, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
 import { ConfirmDialog } from '../game/ConfirmDialog';
+import { BlobChoice } from './BlobChoice';
 import { EmoteBar } from './EmoteBar';
 import { PlayerList } from './PlayerList';
 import { ConnectionBanner, RoomGate } from './RoomNotices';
@@ -110,6 +111,8 @@ export function LobbyScreen() {
         </section>
 
         <PlayerList snapshot={snapshot} />
+
+        {lobby.me && <BlobChoice me={lobby.me} opponent={lobby.opponent} onChange={lobby.changeBlob} />}
 
         <SettingsPanel settings={lobby.settings} editable={lobby.isHost} onChange={lobby.changeSettings} />
 

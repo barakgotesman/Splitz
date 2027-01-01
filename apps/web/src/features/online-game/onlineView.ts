@@ -1,8 +1,32 @@
-import type { ModifierId, Player, RoomSnapshot } from '@splitz/shared';
+import { BLOB_IDS } from '@splitz/shared';
+import type { BlobId, ModifierId, Player, RoomSnapshot } from '@splitz/shared';
 import type { SeatedGame, Message, Translate } from '../game/labels';
 import { isExtraSplit } from '../game/status';
-import { SEAT_BLOBS } from '../lobby/config';
 import type { OnlineController } from './useOnlineController';
+
+/**
+ * The blob each seat plays, as the server assigned them. A seat that has left (its blob is gone with
+ * it) gets the first blob the other player is not using, so the two always differ on screen.
+ * @param snapshot - The room.
+ * @returns A blob for each seat.
+ */
+export function seatBlobs(snapshot: RoomSnapshot): Readonly<Record<Player, BlobId>> {
+  /**
+   * Finds the blob of a seat that is still in the room.
+   * @param seat - The seat.
+   * @returns Its blob, or undefined when it left.
+   */
+  const own = (seat: Player): BlobId | undefined => snapshot.players.find((p) => p.player === seat)?.blob;
+  const p1 = own('p1');
+  const p2 = own('p2');
+  /**
+   * Picks a blob that differs from the one in use.
+   * @param taken - The blob the other seat plays, if any.
+   * @returns The first different blob.
+   */
+  const free = (taken: BlobId | undefined): BlobId => BLOB_IDS.find((id) => id !== taken) ?? BLOB_IDS[0];
+  return { p1: p1 ?? free(p2), p2: p2 ?? free(p1) };
+}
 
 /**
  * Describes who sits where in an online room, in the shape the game's label helpers read. Both seats
@@ -19,7 +43,7 @@ export function onlineSeats(snapshot: RoomSnapshot, t: Translate): SeatedGame {
    */
   const info = (seat: Player): SeatedGame['seats'][Player] => ({
     kind: 'human',
-    blob: SEAT_BLOBS[seat],
+    blob: seatBlobs(snapshot)[seat],
     name: snapshot.players.find((p) => p.player === seat)?.name ?? t(seat === 'p1' ? 'game.role.p1' : 'game.role.p2'),
   });
   return { seats: { p1: info('p1'), p2: info('p2') } };

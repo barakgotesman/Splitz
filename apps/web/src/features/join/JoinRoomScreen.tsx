@@ -4,6 +4,7 @@ import { ONLINE_ERROR_KEYS } from '../../api-client';
 import { Icon, PageFrame, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
 import { JOIN_CONFIG } from './config';
+import { ModeTabs } from './ModeTabs';
 import { useJoinForm } from './useJoinForm';
 
 const INPUT_BASE =
@@ -12,7 +13,8 @@ const INPUT_BASE =
 
 /**
  * The Join Room screen, also served at the invite URL `/room/:code` (which prefills the code).
- * It joins a room by code, or creates one, and continues to the lobby. The code stays Latin and
+ * A segmented control switches between joining a room by code and hosting a new one (the invite URL
+ * opens in join mode); either way it continues to the lobby. The code stays Latin and
  * left-to-right in Hebrew too; the labels and the layout mirror.
  * @returns The screen element.
  */
@@ -20,9 +22,9 @@ export function JoinRoomScreen() {
   const { t } = useI18n();
   const { code: inviteCode = '' } = useParams();
   const form = useJoinForm(inviteCode);
-  const ids = { code: useId(), name: useId(), codeHint: useId(), nameHint: useId(), error: useId() };
-  const joining = form.busy === 'join';
-  const creating = form.busy === 'create';
+  const ids = { tabs: useId(), code: useId(), name: useId(), codeHint: useId(), nameHint: useId(), error: useId() };
+  const hosting = form.mode === 'host';
+  const busy = form.busy !== null;
   const codeInvalid = form.error?.field === 'code';
   const nameInvalid = form.error?.field === 'name';
 
@@ -44,9 +46,18 @@ export function JoinRoomScreen() {
         <div className="w-[44px]" aria-hidden="true" />
       </header>
 
-      <form onSubmit={form.onJoin} noValidate className="flex flex-col gap-gutter-lg flex-1 justify-between">
-        <main className="flex flex-col gap-gutter-lg flex-1 justify-center">
-          <section className="bg-surface-container-lowest border-2 border-outline rounded-lg p-gutter-lg shadow-lip flex flex-col gap-gutter-lg">
+      <form onSubmit={form.onSubmit} noValidate className="flex flex-col gap-gutter-lg flex-1 justify-between">
+        <main className="flex flex-col gap-gutter-lg flex-1 justify-start">
+          <section
+            id={`${ids.tabs}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${ids.tabs}-tab-${form.mode}`}
+            className="bg-surface-container-lowest border-2 border-outline rounded-lg p-gutter-lg shadow-lip flex flex-col gap-gutter-lg"
+          >
+            <ModeTabs mode={form.mode} onChange={form.setMode} idBase={ids.tabs} />
+            {hosting ? (
+              <p className="font-body text-body-md text-on-surface-variant text-pretty">{t('join.host.explain')}</p>
+            ) : (
             <div className="flex flex-col gap-gutter-xs">
               <label htmlFor={ids.code} className="font-label text-label-lg text-on-surface">
                 {t('join.code.label')}
@@ -75,6 +86,7 @@ export function JoinRoomScreen() {
                 {t('join.code.hint')}
               </span>
             </div>
+            )}
 
             <div className="flex flex-col gap-gutter-xs">
               <label htmlFor={ids.name} className="font-label text-label-lg text-on-surface">
@@ -121,19 +133,22 @@ export function JoinRoomScreen() {
         </main>
 
         <footer className="flex flex-col gap-gutter-sm">
-          <button type="submit" disabled={form.busy !== null} className={buttonClasses('primary', 'min-h-[52px] w-full')}>
-            <span>{t(joining ? 'join.submitting' : 'join.submit')}</span>
-            <Icon name="login" className="rtl:scale-x-[-1]" />
-          </button>
-          <p className="text-center font-label text-label-sm text-on-surface-variant">{t('join.or')}</p>
           <button
-            type="button"
-            onClick={form.onCreate}
-            disabled={form.busy !== null}
-            className={buttonClasses('gold', 'min-h-[52px] w-full')}
+            type="submit"
+            disabled={busy}
+            className={buttonClasses(hosting ? 'gold' : 'primary', 'min-h-[52px] w-full')}
           >
-            <Icon name="add_circle" />
-            <span>{t(creating ? 'join.creating' : 'join.create')}</span>
+            {hosting ? (
+              <>
+                <Icon name="add_circle" />
+                <span>{t(busy ? 'join.creating' : 'join.create')}</span>
+              </>
+            ) : (
+              <>
+                <span>{t(busy ? 'join.submitting' : 'join.submit')}</span>
+                <Icon name="login" className="rtl:scale-x-[-1]" />
+              </>
+            )}
           </button>
         </footer>
       </form>

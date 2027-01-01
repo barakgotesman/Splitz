@@ -11,8 +11,8 @@ import { phaseKey } from '../game/useGameController';
 import type { GameController, Notice } from '../game/useGameController';
 import { buildScene, scoresOf, viewOutcome } from '../game/viewModel';
 import type { Scores } from '../game/viewModel';
-import { SEAT_BLOBS } from '../lobby/config';
 import { matchFromView } from './matchFromView';
+import { seatBlobs } from './onlineView';
 
 /** What the online match screen needs: the state of the view and the things the player can do. */
 export interface OnlineController
@@ -74,6 +74,7 @@ const NO_CARDS: Readonly<Record<Card, boolean>> = { shield: false, block: false,
 export function useOnlineController({ snapshot, offline, sendAction, noticeMs }: OnlineControllerOptions): OnlineController {
   const { view } = snapshot;
   const viewer: Player = snapshot.you.player;
+  const blobs = useMemo(() => seatBlobs(snapshot), [snapshot]);
   const match = useMemo(() => matchFromView(view), [view]);
   const [interaction, setInteraction] = useState<Interaction>(IDLE);
   const [sending, setSending] = useState(false);
@@ -110,8 +111,8 @@ export function useOnlineController({ snapshot, offline, sendAction, noticeMs }:
   const scores: Scores = useMemo(() => scoresOf(view), [view]);
   const showReveal = match.modifier === 'secret-moves' && interaction.selected === null && interaction.choice === null;
   const scene: BoardScene = useMemo(
-    () => buildScene({ view, viewer, blobs: SEAT_BLOBS, match, legal, interaction, showReveal }),
-    [view, viewer, match, legal, interaction, showReveal],
+    () => buildScene({ view, viewer, blobs, match, legal, interaction, showReveal }),
+    [view, viewer, blobs, match, legal, interaction, showReveal],
   );
 
   const cardsAvailable = useMemo<Readonly<Record<Card, boolean>>>(() => {
