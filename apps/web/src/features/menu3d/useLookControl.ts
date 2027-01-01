@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { MENU3D_CONFIG } from './config';
 import { LOOK_REST, clampYaw, dragLook, dragToYaw, glideLook, horizontalFov, releaseLook, stepInertia } from './look';
 import type { LookState } from './look';
@@ -119,5 +119,6 @@ export function useLookControl(options: LookControlOptions): LookControl {
 
   const getYaw = useCallback((): number => stateRef.current.yaw, []);
 
-  return { getYaw, setYaw, drag, release, glanceTo };
+  // Stable identity: the controller lists this in effect dependencies, and a new object each render would restart them.
+  return useMemo(() => ({ getYaw, setYaw, drag, release, glanceTo }), [getYaw, setYaw, drag, release, glanceTo]);
 }

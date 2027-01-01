@@ -64,7 +64,7 @@ export function Dock({ selected, onFocusMachine, onOpen }: DockProps) {
             onFocus={() => onFocusMachine(destination.machine)}
             onBlur={() => onFocusMachine(null)}
             onKeyDown={(event) => onKeyDown(event, destination.machine)}
-            className={`${BUTTON} ${lit ? 'border-phosphor-mint bg-ink text-phosphor-mint shadow-lip-sm' : 'border-outline bg-ink/85 text-on-inverse-surface hover:border-phosphor-mint'}`}
+            className={`${BUTTON} ${lit ? 'border-phosphor-mint bg-ink text-phosphor-mint shadow-lip-sm' : 'border-outline bg-ink/85 text-inverse-on-surface hover:border-phosphor-mint'}`}
           >
             <Icon name={destination.icon} className={lit ? 'text-phosphor-mint' : ''} />
             <span aria-hidden="true" className="max-w-full truncate leading-none">

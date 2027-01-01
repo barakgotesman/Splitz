@@ -67,9 +67,10 @@ export function RoomStage({ reducedMotion, returningFrom, onFail }: RoomStagePro
   const idle = flow.phase === 'idle';
   const busy = flow.phase === 'flying' || flow.phase === 'booting' || flow.phase === 'returning';
 
+  // Every screen sets its own title, so the room sets it again each time it is the one showing.
   useEffect(() => {
-    document.title = t('room.pageTitle');
-  }, [t]);
+    if (flow.phase === 'idle' || flow.phase === 'returning') document.title = t('room.pageTitle');
+  }, [t, flow.phase]);
 
   // Keep the room and the route in step: the route coming back to the room plays the way out.
   const { routeLeft, routeEntered } = controller;
@@ -123,13 +124,13 @@ export function RoomStage({ reducedMotion, returningFrom, onFail }: RoomStagePro
         {status}
       </p>
       {failed ? (
-        <p role="alert" className={`${PILL} absolute inset-x-gutter-lg top-20 z-30 border-error bg-ink/90 text-on-inverse-surface`}>
+        <p role="alert" className={`${PILL} absolute inset-x-gutter-lg top-20 z-30 border-error bg-ink/90 text-inverse-on-surface`}>
           {t('room.loadFailed')}
         </p>
       ) : null}
 
       <div inert={!idle} className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-gutter-sm p-gutter-md ${idle ? '' : 'invisible'}`}>
-        <Link to={CLASSIC_PATH} className={`${PILL} pointer-events-auto border-outline bg-ink/80 text-on-inverse-surface hover:border-phosphor-mint`}>
+        <Link to={CLASSIC_PATH} className={`${PILL} pointer-events-auto border-outline bg-ink/80 text-inverse-on-surface hover:border-phosphor-mint`}>
           {t('room.menu.classic')}
         </Link>
         <div className="pointer-events-auto flex items-center gap-gutter-xs">

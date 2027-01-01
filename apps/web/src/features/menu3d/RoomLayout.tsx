@@ -1,10 +1,12 @@
 import { Suspense, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { CRT_CONFIG, useCrtSetting } from '../crt';
 import { MENU3D_CONFIG } from './config';
 import { consumeDeparture } from './departure';
 import { RoomStageLazy } from './lazy';
 import { ROOM_PATH } from './paths';
+import { useMediaQuery } from './useMediaQuery';
 import { useRoomEnvironment } from './useRoomEnvironment';
 
 /**
@@ -45,6 +47,10 @@ function ScreenHost({ children }: { children: ReactNode }) {
 export function RoomLayout({ fallback }: { fallback: ReactNode }) {
   const { pathname } = useLocation();
   const env = useRoomEnvironment();
+  const { crtOn } = useCrtSetting();
+  // With the CRT effect on, wide windows show the app inside the phone-width cabinet column; the room must fit that column.
+  const wide = useMediaQuery(`(min-width: ${CRT_CONFIG.bezel.minViewportPx}px)`);
+  const columnar = crtOn && wide;
   const atRoom = pathname === ROOM_PATH;
   const [armed, setArmed] = useState(false);
   // The stage is built the first time the player stands at the room, and stays until the layout goes away.
@@ -55,7 +61,11 @@ export function RoomLayout({ fallback }: { fallback: ReactNode }) {
   if (env.mode === 'classic' || !armed) return atRoom ? <>{fallback}</> : <Outlet />;
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-ink text-on-surface" data-testid="room-root">
+    <div
+      className={`fixed overflow-hidden bg-ink text-on-surface ${columnar ? 'inset-x-0 inset-y-[10px] mx-auto w-full' : 'inset-0'}`}
+      style={columnar ? { maxWidth: CRT_CONFIG.bezel.columnMaxPx } : undefined}
+      data-testid="room-root"
+    >
       <Suspense fallback={null}>
         <RoomStageLazy reducedMotion={env.reducedMotion} returningFrom={returningFrom} onFail={env.reportFailure} />
       </Suspense>
