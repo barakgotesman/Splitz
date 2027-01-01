@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { BOARD_SIZE, EMOTE_IDS } from '../config';
+import { BLOB_IDS, BOARD_SIZE, EMOTE_IDS } from '../config';
 import { BOARD_IDS } from '../engine/boards';
 import type { Action, ModifierId } from '../engine/modifiers/match';
 import { MODIFIER_IDS } from '../engine/modifiers/match';
 import type { BoardId } from '../engine/types';
-import type { EmoteId } from '../config';
+import type { BlobId, EmoteId } from '../config';
 import type { RoomErrorCode, RoomSettings, RoomSnapshot } from './snapshot';
 
 const coordSchema = z.strictObject({
@@ -37,15 +37,18 @@ export const settingsSchema: z.ZodType<RoomSettings> = z.strictObject({
   modifier: z.union([z.literal('random'), modifierIdSchema]),
 });
 
+const blobField = z.enum(BLOB_IDS);
+
 const nameField = z.string().max(64);
 
 /** Payload schemas for every event a client may send. The server validates each one before use. */
 export const clientPayloads = {
-  'room:create': z.strictObject({ name: nameField }),
-  'room:join': z.strictObject({ code: z.string().max(16), name: nameField }),
+  'room:create': z.strictObject({ name: nameField, blob: blobField.optional() }),
+  'room:join': z.strictObject({ code: z.string().max(16), name: nameField, blob: blobField.optional() }),
   'room:resume': z.strictObject({ token: z.string().min(1).max(128) }),
   'room:leave': z.strictObject({}),
   'room:settings': settingsSchema,
+  'room:blob': z.strictObject({ blob: blobField }),
   'room:start': z.strictObject({}),
   'room:back-to-lobby': z.strictObject({}),
   'game:action': z.strictObject({ action: actionSchema }),
@@ -71,6 +74,7 @@ export interface ClientToServerEvents {
   'room:resume': (payload: z.infer<(typeof clientPayloads)['room:resume']>, ack: (r: Ack<SeatAck>) => void) => void;
   'room:leave': (payload: Record<string, never>, ack: (r: Ack) => void) => void;
   'room:settings': (payload: RoomSettings, ack: (r: Ack) => void) => void;
+  'room:blob': (payload: { blob: BlobId }, ack: (r: Ack) => void) => void;
   'room:start': (payload: Record<string, never>, ack: (r: Ack) => void) => void;
   'room:back-to-lobby': (payload: Record<string, never>, ack: (r: Ack) => void) => void;
   'game:action': (payload: { action: Action }, ack: (r: Ack) => void) => void;

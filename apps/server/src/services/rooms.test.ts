@@ -65,7 +65,7 @@ describe('lobby', () => {
     const snap = rooms.snapshot(token);
     expect(snap.phase).toBe('lobby');
     expect(snap.you).toEqual({ player: 'p1', isHost: true });
-    expect(snap.players).toEqual([{ player: 'p1', name: 'Dana', connected: true, isHost: true }]);
+    expect(snap.players).toEqual([{ player: 'p1', name: 'Dana', connected: true, isHost: true, blob: 'goop' }]);
     expect(snap.view).toBeNull();
   });
 
@@ -118,6 +118,35 @@ describe('lobby', () => {
   });
 });
 
+describe('blobs', () => {
+  it('gives the first free blobs by default, in order', () => {
+    const { rooms, host, guest } = twoPlayers();
+    expect(rooms.snapshot(host).players.map((p) => p.blob)).toEqual(['goop', 'poppy']);
+    expect(rooms.snapshot(guest).players.map((p) => p.blob)).toEqual(['goop', 'poppy']);
+  });
+
+  it('honours requested blobs and gives the joiner the first free one on a clash', () => {
+    const { rooms } = setup();
+    const a = rooms.createRoom('Dana', 'zap');
+    const b = rooms.joinRoom(a.code, 'Ori', 'zap');
+    expect(rooms.snapshot(a.token).players.map((p) => p.blob)).toEqual(['zap', 'goop']);
+    const c = rooms.createRoom('Noa', 'goop');
+    rooms.joinRoom(c.code, 'Sam', 'plum');
+    expect(rooms.snapshot(c.token).players.map((p) => p.blob)).toEqual(['goop', 'plum']);
+    expect(b.token).not.toBe(a.token);
+  });
+
+  it('changes a blob in the lobby, refuses a taken one, and refuses outside the lobby', () => {
+    const { rooms, host, guest } = twoPlayers();
+    rooms.changeBlob(guest, 'plum');
+    expect(rooms.snapshot(host).players.map((p) => p.blob)).toEqual(['goop', 'plum']);
+    expectError(() => rooms.changeBlob(host, 'plum'), 'blob_taken');
+    rooms.changeBlob(host, 'goop');
+    rooms.start(host);
+    expectError(() => rooms.changeBlob(host, 'zap'), 'wrong_phase');
+  });
+});
+
 describe('match', () => {
   it('starts, resolves random settings, and hides information per seat', () => {
     const { rooms, host, guest } = twoPlayers();
@@ -126,6 +155,7 @@ describe('match', () => {
     const snap = rooms.snapshot(host);
     expect(snap.phase).toBe('playing');
     expect(snap.view?.modifier).toBe('secret-moves');
+    expect(snap.resolved).toEqual({ board: 'open-floor', modifier: 'secret-moves' });
     expect(rooms.snapshot(guest).view?.viewer).toBe('p2');
     expectError(() => rooms.start(host), 'wrong_phase');
     expectError(() => rooms.updateSettings(host, { board: 'gates', modifier: 'fog' }), 'wrong_phase');
@@ -190,9 +220,30 @@ describe('match', () => {
     rooms.start(host);
     rooms.leave(guest); // forfeit
     expect(rooms.snapshot(host).phase).toBe('finished');
-    expect(rooms.snapshot(host).result).toEqual({ winner: 'p1', reason: 'forfeit' });
+    expect(rooms.snapshot(host).result).toEqual({ winner: 'p1', reason: 'forfeit', leaver: { player: 'p2', name: 'Ori' } });
     rooms.backToLobby(host);
     expect(rooms.snapshot(host).phase).toBe('lobby');
+  });
+});
+
+describe('leaving a match', () => {
+  it('keeps the leaver name on the forfeit result after the seat is removed', () => {
+    const { rooms, host, guest } = twoPlayers();
+    expect(rooms.snapshot(host).resolved).toBeNull();
+    rooms.start(host);
+    rooms.leave(guest);
+    const snap = rooms.snapshot(host);
+    expect(snap.players).toHaveLength(1);
+    expect(snap.result).toEqual({ winner: 'p1', reason: 'forfeit', leaver: { player: 'p2', name: 'Ori' } });
+    expect(snap.resolved).not.toBeNull();
+  });
+
+  it('resolves random settings into the snapshot and clears them in the lobby', () => {
+    const { rooms, host } = twoPlayers();
+    rooms.start(host);
+    const resolved = rooms.snapshot(host).resolved;
+    expect(resolved?.board).toBeTruthy();
+    expect(resolved?.modifier).not.toBe('random');
   });
 });
 
@@ -221,7 +272,7 @@ describe('reconnect and expiry', () => {
     rooms.tick();
     const snap = rooms.snapshot(guest);
     expect(snap.phase).toBe('finished');
-    expect(snap.result).toEqual({ winner: 'p2', reason: 'timeout' });
+    expect(snap.result).toEqual({ winner: 'p2', reason: 'timeout', leaver: { player: 'p1', name: 'Dana' } });
   });
 
   it('expires idle rooms after 30 minutes and keeps active ones', () => {

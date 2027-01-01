@@ -94,8 +94,8 @@ export function attachSocketHandlers(io: IoServer, rooms: RoomService): { tick: 
   io.on('connection', (socket: IoSocket) => {
     socket.on('room:create', (payload, ack) =>
       reply(ack, () => {
-        const { name } = parse('room:create', payload);
-        const { code, token } = rooms.createRoom(name);
+        const { name, blob } = parse('room:create', payload);
+        const { code, token } = rooms.createRoom(name, blob);
         bind(token, socket, code);
         return { data: { token, snapshot: rooms.snapshot(token) }, refresh: [code] };
       }),
@@ -103,8 +103,8 @@ export function attachSocketHandlers(io: IoServer, rooms: RoomService): { tick: 
 
     socket.on('room:join', (payload, ack) =>
       reply(ack, () => {
-        const { code: rawCode, name } = parse('room:join', payload);
-        const { code, token } = rooms.joinRoom(rawCode, name);
+        const { code: rawCode, name, blob } = parse('room:join', payload);
+        const { code, token } = rooms.joinRoom(rawCode, name, blob);
         bind(token, socket, code);
         return { data: { token, snapshot: rooms.snapshot(token) }, refresh: [code] };
       }),
@@ -136,6 +136,15 @@ export function attachSocketHandlers(io: IoServer, rooms: RoomService): { tick: 
         const settings = parse('room:settings', payload);
         const token = tokenOf(socket);
         rooms.updateSettings(token, settings);
+        return { refresh: [seats.get(token)?.code ?? ''] };
+      }),
+    );
+
+    socket.on('room:blob', (payload, ack) =>
+      reply(ack, () => {
+        const { blob } = parse('room:blob', payload);
+        const token = tokenOf(socket);
+        rooms.changeBlob(token, blob);
         return { refresh: [seats.get(token)?.code ?? ''] };
       }),
     );

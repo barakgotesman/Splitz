@@ -184,6 +184,37 @@ describe('realtime', () => {
     expect(await call(client, 'room:create', { name: 'Dana' })).toMatchObject({ ok: true });
   });
 
+  it('assigns different blobs, rejects a clash and bad blob payloads, and reports the leaver', async () => {
+    const host = await open();
+    const guest = await open();
+    const created = await call(host, 'room:create', { name: 'Dana', blob: 'zap' });
+    if (!created.ok) throw new Error('create failed');
+    expect(created.snapshot.players[0]?.blob).toBe('zap');
+    const joined = await call(guest, 'room:join', { code: created.snapshot.code, name: 'Ori', blob: 'zap' });
+    if (!joined.ok) throw new Error('join failed');
+    expect(joined.snapshot.players.map((p) => p.blob)).toEqual(['zap', 'goop']);
+
+    expect(await call(guest, 'room:blob', { blob: 'zap' })).toEqual({ ok: false, code: 'blob_taken' });
+    expect(await call(guest, 'room:blob', { blob: 'lava' })).toEqual({ ok: false, code: 'invalid_request' });
+    expect(await call(guest, 'room:blob', { blob: 'plum', extra: 1 })).toEqual({ ok: false, code: 'invalid_request' });
+    expect(await call(host, 'room:create', { name: 'Dana', blob: 'lava' })).toEqual({ ok: false, code: 'invalid_request' });
+    const changed = nextSnapshot(host, (s) => s.players[1]?.blob === 'plum');
+    expect((await call(guest, 'room:blob', { blob: 'plum' })).ok).toBe(true);
+    await changed;
+
+    expect((await call(host, 'room:settings', { board: 'random', modifier: 'fog' })).ok).toBe(true);
+    const playing = nextSnapshot(host, (s) => s.phase === 'playing');
+    expect((await call(host, 'room:start', {})).ok).toBe(true);
+    const snap = await playing;
+    expect(snap.resolved?.modifier).toBe('fog');
+    expect(snap.resolved?.board).not.toBe('random');
+    expect(await call(host, 'room:blob', { blob: 'poppy' })).toEqual({ ok: false, code: 'wrong_phase' });
+
+    const finished = nextSnapshot(host, (s) => s.phase === 'finished');
+    expect((await call(guest, 'room:leave', {})).ok).toBe(true);
+    expect((await finished).result).toEqual({ winner: 'p1', reason: 'forfeit', leaver: { player: 'p2', name: 'Ori' } });
+  });
+
   it('lets a client resume its seat with the token after reconnecting', async () => {
     const host = await open();
     const created = await call(host, 'room:create', { name: 'Dana' });
