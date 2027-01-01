@@ -2,3 +2,4 @@ export * from './storage';
 export * from './settings';
 export * from './setupChoices';
 export * from './scoreboard';
+export * from './twoPlayerSetup';

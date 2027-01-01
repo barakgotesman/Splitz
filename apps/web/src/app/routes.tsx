@@ -4,7 +4,7 @@ import { GameScreen } from '../features/game';
 import { HomeScreen } from '../features/home';
 import { HowToPlayScreen } from '../features/how-to-play';
 import { ResultScreen } from '../features/result';
-import { SetupCpuScreen } from '../features/setup';
+import { SetupCpuScreen, SetupTwoPlayerScreen } from '../features/setup';
 
 /**
  * The route table. Each screen replaces its placeholder as it is built.
@@ -16,7 +16,7 @@ export function AppRoutes() {
       <Route path="/" element={<HomeScreen />} />
       <Route path="/how-to-play" element={<HowToPlayScreen />} />
       <Route path="/setup/cpu" element={<SetupCpuScreen />} />
-      <Route path="/setup/2p" element={<ComingSoon />} />
+      <Route path="/setup/2p" element={<SetupTwoPlayerScreen />} />
       <Route path="/game" element={<GameScreen />} />
       <Route path="/result" element={<ResultScreen />} />
       <Route path="/join" element={<ComingSoon />} />

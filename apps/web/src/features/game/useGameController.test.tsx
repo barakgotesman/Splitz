@@ -216,4 +216,47 @@ describe('useGameController', () => {
     const { result } = renderHook(() => useGameController({ game, engine: localEngine(), paused: false, timings: FAST }));
     expect(result.current.match).toEqual(createMatch('power-cards', game.board));
   });
+
+  describe('same-device Secret Moves', () => {
+    /**
+     * Creates a two-player Secret Moves game.
+     * @returns The resolved game.
+     */
+    const twoPlayerGame = (): ResolvedGame =>
+      resolveGame(
+        { mode: '2p', names: { p1: 'Dana', p2: 'Lior' }, blobs: { p1: 'goop', p2: 'poppy' }, board: 'open-floor', modifier: 'secret-moves' },
+        5,
+      );
+
+    it('lets the player who locks in last see the reveal before the device is handed over', () => {
+      const { result } = renderHook(() => useGameController({ game: twoPlayerGame(), engine: localEngine(), paused: false, timings: FAST }));
+      // Player 1 takes the device, picks and locks in.
+      act(() => result.current.acknowledgeHandover());
+      act(() => result.current.tapCell({ row: 0, col: 0 }));
+      act(() => result.current.tapCell({ row: 1, col: 1 }));
+      act(() => result.current.lockIn());
+      // Player 2 gets the hand-over, then picks and locks in.
+      expect(result.current.viewer).toBe('p2');
+      expect(result.current.handover).toBe(true);
+      act(() => result.current.acknowledgeHandover());
+      act(() => result.current.tapCell({ row: 0, col: 6 }));
+      act(() => result.current.tapCell({ row: 1, col: 5 }));
+      act(() => result.current.lockIn());
+      // The round is resolved, and player 2 keeps the screen to see both moves: no hand-over yet.
+      expect(result.current.match.modifier === 'secret-moves' && result.current.match.state.round).toBe(1);
+      expect(result.current.revealSeat).toBe('p2');
+      expect(result.current.viewer).toBe('p2');
+      expect(result.current.handover).toBe(false);
+      expect(result.current.canAct).toBe(false);
+      expect(result.current.scene.cells.some((cell) => cell.overlay?.type === 'reveal')).toBe(true);
+      // Passing on hands the device to player 1, who sees the reveal too before playing round 2.
+      act(() => result.current.finishReveal());
+      expect(result.current.revealSeat).toBeNull();
+      expect(result.current.viewer).toBe('p1');
+      expect(result.current.handover).toBe(true);
+      act(() => result.current.acknowledgeHandover());
+      expect(result.current.canAct).toBe(true);
+      expect(result.current.scene.cells.some((cell) => cell.overlay?.type === 'reveal')).toBe(true);
+    });
+  });
 });

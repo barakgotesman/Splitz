@@ -74,6 +74,13 @@ export interface GameController {
   readonly cancel: () => void;
   /** The viewer has taken the device: reveal their screen. */
   readonly acknowledgeHandover: () => void;
+  /**
+   * Same-device Secret Moves: the seat that locked in last and must still show the other player the
+   * revealed moves before the device is handed over. Null at any other time.
+   */
+  readonly revealSeat: Player | null;
+  /** Ends the reveal of the last round; the next player then gets the hand-over screen. */
+  readonly finishReveal: () => void;
   /** Ends the match now with the opponent of `loser` winning. */
   readonly forfeit: (loser: Player) => void;
   /** Asks the AI again after a failure. */
@@ -138,6 +145,7 @@ export function useGameController({ game, engine, paused, timings }: GameControl
   const [notice, setNotice] = useState<Notice | null>(null);
   const [forfeited, setForfeited] = useState<Outcome | null>(null);
   const [shownSeat, setShownSeat] = useState<Player | null>(null);
+  const [revealSeat, setRevealSeat] = useState<Player | null>(null);
   const [aiFailed, setAiFailed] = useState(false);
   const [retry, setRetry] = useState(0);
 
@@ -147,10 +155,12 @@ export function useGameController({ game, engine, paused, timings }: GameControl
 
   const aiSeat = cpuSeat(game);
   const outcome = matchOutcome(match) ?? forfeited;
-  const viewer = viewerSeat(game, match);
+  // While a round's reveal is pending, the player who locked in last keeps the screen: the other
+  // player has not seen the moves yet and must not be handed the device before they are shown.
+  const viewer = revealSeat ?? viewerSeat(game, match);
   const acting = actingPlayers(match);
-  const handover = !paused && !outcome && handoverRequired(game, shownSeat, viewer);
-  const canAct = !paused && !outcome && !handover && game.seats[viewer].kind === 'human' && acting.includes(viewer);
+  const handover = !paused && !outcome && revealSeat === null && handoverRequired(game, shownSeat, viewer);
+  const canAct = !paused && !outcome && !handover && revealSeat === null && game.seats[viewer].kind === 'human' && acting.includes(viewer);
   const aiDue = aiSeat !== null && acting.includes(aiSeat) && !outcome;
   const thinking = aiDue && !paused && !aiFailed;
   const key = phaseKey(match);
@@ -172,13 +182,24 @@ export function useGameController({ game, engine, paused, timings }: GameControl
     }
     matchRef.current = after;
     setMatch(after);
+    // A same-device Secret Moves round just resolved: the last player to lock in sees the reveal first.
+    const sameDevice = game.seats.p1.kind === 'human' && game.seats.p2.kind === 'human';
+    if (
+      sameDevice &&
+      before.modifier === 'secret-moves' &&
+      after.modifier === 'secret-moves' &&
+      after.state.round !== before.state.round &&
+      matchOutcome(after) === null
+    ) {
+      setRevealSeat(seat);
+    }
     const event = pickNotice(diffEvents(before, after));
     if (event) {
       noticeIdRef.current += 1;
       setNotice({ id: noticeIdRef.current, event });
     }
     return true;
-  }, []);
+  }, [game.seats]);
 
   // The computer's loop: one engine request per effect run, after a short pause. The effect re-runs
   // when the computer has a new decision (new phase key), which continues a multi-step turn.
@@ -263,6 +284,11 @@ export function useGameController({ game, engine, paused, timings }: GameControl
 
   const cancel = useCallback(() => setInteraction(IDLE), []);
   const acknowledgeHandover = useCallback(() => setShownSeat(viewer), [viewer]);
+  const finishReveal = useCallback(() => {
+    setRevealSeat(null);
+    // Forget who has looked, so the next player always gets the hand-over screen.
+    setShownSeat(null);
+  }, []);
   const forfeit = useCallback((loser: Player) => setForfeited(forfeitOutcome(matchRef.current, loser)), []);
   const retryAi = useCallback(() => {
     setAiFailed(false);
@@ -289,6 +315,8 @@ export function useGameController({ game, engine, paused, timings }: GameControl
     lockIn,
     cancel,
     acknowledgeHandover,
+    revealSeat,
+    finishReveal,
     forfeit,
     retryAi,
   };

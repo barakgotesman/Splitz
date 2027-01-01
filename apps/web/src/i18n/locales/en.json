@@ -200,5 +200,18 @@
   "result.board": "BOARD",
   "result.modifier": "SPECIAL RULE",
   "result.playAgain": "PLAY AGAIN",
-  "result.changeSettings": "CHANGE SETTINGS"
+  "result.changeSettings": "CHANGE SETTINGS",
+  "setup2p.pageTitle": "SPLITZ - 2 Players",
+  "setup2p.title": "2 PLAYERS",
+  "setup2p.player1": "Player 1",
+  "setup2p.player2": "Player 2",
+  "setup2p.nameLabel": "Name",
+  "setup2p.nameError": "Enter a name of 1 to 12 characters.",
+  "setup2p.picked": "Picked: {blob}",
+  "setup2p.blobOption": "{player}: {blob}",
+  "setup2p.blobTaken": "{blob} is taken by {player}",
+  "setup2p.clashNote": "Each player needs a different blob.",
+  "setup2p.start": "START DUEL",
+  "game.status.revealPass": "Moves revealed. Pass the device to {name}.",
+  "game.reveal.pass": "PASS THE DEVICE"
 }
