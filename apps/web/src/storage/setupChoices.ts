@@ -6,7 +6,7 @@ const SETUP_KEY = 'splitz.setup.cpu';
 const SETUP_VERSION = 1;
 
 /** The blobs a player can pick. */
-export const BLOB_IDS = ['goop', 'blaze', 'zap', 'plum'] as const;
+export const BLOB_IDS = ['goop', 'poppy', 'zap', 'plum'] as const;
 
 /** Identifier of a pickable blob. */
 export type BlobId = (typeof BLOB_IDS)[number];

@@ -216,7 +216,7 @@ describe('GameScreen', () => {
     renderGame({
       mode: '2p',
       names: { p1: 'Dana', p2: 'Lior' },
-      blobs: { p1: 'goop', p2: 'blaze' },
+      blobs: { p1: 'goop', p2: 'poppy' },
       board: 'open-floor',
       modifier: 'fog',
     });

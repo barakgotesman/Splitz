@@ -51,10 +51,10 @@ describe('SetupCpuScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hard' }));
     fireEvent.click(screen.getByRole('button', { name: /Diamond/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Fog' }));
-    fireEvent.click(screen.getByRole('button', { name: /Blaze/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Poppy/ }));
     fireEvent.click(screen.getByRole('button', { name: /START GAME/ }));
     const state = parseSetupConfig(JSON.parse(screen.getByTestId('state').textContent ?? 'null'));
-    expect(state).toEqual({ mode: 'cpu', blob: 'blaze', difficulty: 'hard', board: 'diamond', modifier: 'fog' });
+    expect(state).toEqual({ mode: 'cpu', blob: 'poppy', difficulty: 'hard', board: 'diamond', modifier: 'fog' });
     expect(loadCpuSetup()).toMatchObject({ difficulty: 'hard', board: 'diamond' });
   });
 

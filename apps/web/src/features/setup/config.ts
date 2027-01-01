@@ -22,7 +22,7 @@ export type { BlobId };
 /** Locale keys for each blob: name and the short tagline. */
 export const BLOB_KEYS: Readonly<Record<BlobId, { readonly name: TranslationKey; readonly tagline: TranslationKey }>> = {
   goop: { name: 'setup.blob.goop', tagline: 'setup.blob.goop.tag' },
-  blaze: { name: 'setup.blob.blaze', tagline: 'setup.blob.blaze.tag' },
+  poppy: { name: 'setup.blob.poppy', tagline: 'setup.blob.poppy.tag' },
   zap: { name: 'setup.blob.zap', tagline: 'setup.blob.zap.tag' },
   plum: { name: 'setup.blob.plum', tagline: 'setup.blob.plum.tag' },
 };

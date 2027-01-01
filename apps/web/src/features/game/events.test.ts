@@ -58,7 +58,7 @@ describe('diffEvents', () => {
 describe('seating', () => {
   const cpuGame = resolveGame({ mode: 'cpu', blob: 'goop', difficulty: 'easy', board: 'open-floor', modifier: 'fog' }, 1);
   const hotSeat = resolveGame(
-    { mode: '2p', names: { p1: 'A', p2: 'B' }, blobs: { p1: 'goop', p2: 'blaze' }, board: 'open-floor', modifier: 'fog' },
+    { mode: '2p', names: { p1: 'A', p2: 'B' }, blobs: { p1: 'goop', p2: 'poppy' }, board: 'open-floor', modifier: 'fog' },
     1,
   );
 
@@ -88,14 +88,14 @@ describe('view model', () => {
     const scene = buildScene({
       view,
       viewer: 'p1',
-      blobs: { p1: 'goop', p2: 'blaze' },
+      blobs: { p1: 'goop', p2: 'poppy' },
       match,
       legal: legalMoves(match, 'p1'),
       interaction: IDLE,
       showReveal: false,
     });
     expect(scene.cells.filter((c) => c.terrain === 'fog').length).toBeGreaterThan(0);
-    expect(scene.cells.filter((c) => c.piece?.blob === 'blaze')).toHaveLength(0);
+    expect(scene.cells.filter((c) => c.piece?.blob === 'poppy')).toHaveLength(0);
   });
 
   it('counts the turns before the floor shifts', () => {

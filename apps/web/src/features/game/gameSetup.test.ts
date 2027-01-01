@@ -6,7 +6,7 @@ const cpu: GameConfig = { mode: 'cpu', blob: 'goop', difficulty: 'hard', board: 
 const twoPlayers: GameConfig = {
   mode: '2p',
   names: { p1: 'Dana', p2: 'דנה' },
-  blobs: { p1: 'goop', p2: 'blaze' },
+  blobs: { p1: 'goop', p2: 'poppy' },
   board: 'gates',
   modifier: 'fog',
 };
@@ -50,7 +50,7 @@ describe('resolveGame', () => {
   it('keeps explicit picks and both names in a 2-player game', () => {
     const game = resolveGame(twoPlayers, 5);
     expect(game).toMatchObject({ board: 'gates', modifier: 'fog', difficulty: null });
-    expect(game.seats.p2).toEqual({ kind: 'human', blob: 'blaze', name: 'דנה' });
+    expect(game.seats.p2).toEqual({ kind: 'human', blob: 'poppy', name: 'דנה' });
   });
 
   it('random never yields the regular game in a 2-player game either', () => {

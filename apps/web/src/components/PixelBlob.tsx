@@ -1,10 +1,10 @@
 /** Which blob to draw. */
-export type BlobKind = 'goop' | 'blaze';
+export type BlobKind = 'goop' | 'poppy';
 
 /**
  * Pixel-art blob mascot (16x16 grid), decorative.
  * @param props - Component props.
- * @param props.kind - `goop` (mint) or `blaze` (cherry).
+ * @param props.kind - `goop` (mint) or `poppy` (cherry).
  * @param props.size - Pixel size of the square svg.
  * @returns The svg element.
  */

@@ -72,7 +72,7 @@ export function HomeScreen() {
                 </span>
                 <span className="font-label text-label-sm text-primary">{t('home.vs')}</span>
               </div>
-              <PixelBlob kind="blaze" />
+              <PixelBlob kind="poppy" />
             </div>
             <h1 className="font-display text-display-lg-mobile text-tertiary tracking-wider">{t('home.heroTitle')}</h1>
             <p className="font-body text-body-md text-on-surface text-pretty max-w-prose">{t('home.heroSubtitle')}</p>
