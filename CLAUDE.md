@@ -153,17 +153,18 @@ A unit test checks symmetry and that every open square is reachable.
 
 ## 3D main menu
 
-The front door is a dark neon arcade room. The camera flies to the screen of one arcade machine, a boot and loading screen plays on that screen, then the normal DOM UI takes over. It replaces the current Home as the entry; the 2D Home stays as the fallback.
+The front door is a dark neon arcade room at `/`. The camera flies to the screen of one arcade machine, a boot screen with a real loading bar plays on it, then the normal DOM screen takes over. The classic 2D Home stays at `/home`, as the "Classic menu" link in the room, and as the fallback.
 
-- Everything is built in code (procedural geometry, canvas textures). No downloaded models or images.
-- Perspective camera for the room only. The board and gameplay keep the orthographic camera. `rendering/room/` draws the room and only reports which machine was tapped; it has no rules and no routing.
-- The camera path and the state machine (`idle`, `flying`, `booting`, `ui`) are pure functions in `features/menu3d/` with unit tests.
-- The fly-in ends with the machine's screen filling the viewport, then cross-fades to the real DOM screen. Never draw the UI into a texture: the UI stays DOM (Tailwind, Hebrew RTL, keyboard and screen-reader support).
-- The loading screen must be real: it shows the progress of lazy-loading the route code and the sounds, with a short minimum time.
-- Machines: main SPLITZ cabinet = vs computer, two-stick cabinet = 2 players, cable cabinet = online, high-score machine = scoreboard, help kiosk = how to play. Signs use the locale files; text is drawn with canvas text so Hebrew shapes correctly. The room itself never mirrors.
-- Safety: `prefers-reduced-motion` cuts straight to the screen. No WebGL or a slow device falls back to the 2D Home. A "Skip intro" control is always available. A hidden but real menu list gives keyboard and screen-reader users the same destinations.
-- Pause and free the room (stop the render loop, dispose GPU resources) when entering the Game screen.
-- Performance: low-poly, emissive screens, fake glow with additive sprites instead of post-processing, about 150 draw calls, device pixel ratio capped at 2, render only when something moves.
+- Everything is built in code (procedural geometry, canvas textures). No downloaded models or images, and no wall signs: machines are told apart by their own marquees, screens and shapes.
+- Perspective camera for the room only. The board and gameplay keep the orthographic camera. `rendering/room/` draws the room and only reports taps, hovers and drags; it has no rules and no routing. Its barrel (`index.ts`) must stay free of three.js; import `RoomCanvas` and `soundMap` by path.
+- Machines and where they lead: main SPLITZ cabinet = `/setup/cpu`, two-stick cabinet = `/setup/2p`, globe and network-cable cabinet = `/join` (online), gold high-score machine = `/scoreboard`, help kiosk = `/how-to-play`. The table is `features/menu3d/destinations.ts`. Each screen is a lazy route; the boot loads its chunk and sounds.
+- Routes: `/` is the room layout and the five screens are its child routes, so they open over the paused room. `/home`, `/game`, `/result` and `/lobby` are outside it, so the room is freed there and rebuilt on return. `/room` redirects to `/`. Every Back and Home control goes to `/`.
+- Return path: when `/` appears again after a screen (Back, Home, browser back, or after a match), the room plays the reverse: the CRT shrinks to a line, the camera pulls out to the doorway facing that machine. The machine is remembered in memory for the visit and in `storage/` (`lastMachine`) for next time. The state machine is `idle -> flying -> booting -> ui -> returning -> idle`.
+- Phones: drag to look along the aisle (limited yaw, inertia), tap a machine, or use the bottom dock of five buttons (toolbar, arrow keys, Enter). The dock is also the accessible menu. Language, sound and CRT toggles and Skip intro stay available.
+- The camera path, the flow, the look-around maths and the fallback decision are pure functions in `features/menu3d/` with unit tests. Never draw the UI into a texture: the UI stays DOM (Tailwind, Hebrew RTL, keyboard and screen-reader support). The room itself never mirrors; text on machines is canvas text so Hebrew shapes correctly.
+- Fallbacks to the classic Home directly (no fly-in): no WebGL, renderer failure, reduced motion, forced colors or more contrast. A slow device keeps the room with a lighter scene (`?tier=low` forces it). A failed full build retries with a reduced scene; a lost context that does not return falls back.
+- Diagnostics: `?debug=room` (on `/` or `/room`) shows why the room fell back, the error and build step, device and GPU facts, and a Copy report button.
+- Performance: low-poly, emissive screens, fake glow with additive sprites, device pixel ratio capped at 2, no antialiasing on phones, canvas textures capped to the device limit (2048 on mobile). The room code is a separate lazy chunk.
 - Visual reference: the room concept screen in the Stitch project. Follow it; do not design from memory.
 
 ## Scoreboard

@@ -47,7 +47,7 @@ export function DebugPanel() {
     <aside
       data-testid="room-debug"
       aria-label="Room diagnostics"
-      className="fixed inset-x-2 top-2 z-[10000] max-h-[70vh] overflow-auto rounded border-2 border-phosphor-mint bg-ink/95 p-3 font-mono text-xs text-inverse-on-surface"
+      className="fixed left-1/2 top-2 z-[10000] max-h-[70vh] w-[min(460px,calc(100vw-16px))] -translate-x-1/2 overflow-auto rounded border-2 border-phosphor-mint bg-ink/95 p-3 font-mono text-xs text-inverse-on-surface"
     >
       <button
         type="button"
@@ -59,7 +59,7 @@ export function DebugPanel() {
       <span role="status" className="ms-2">
         {copied === 'done' ? 'Copied' : copied === 'failed' ? 'Copy failed: select the text below' : ''}
       </span>
-      <pre className="whitespace-pre-wrap break-words" dir="ltr">
+      <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="ltr">
         {report}
       </pre>
     </aside>
