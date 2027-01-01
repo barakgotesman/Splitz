@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { matchOutcome } from '@splitz/shared';
 import type { Player } from '@splitz/shared';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Icon, PageFrame, SoundToggle, buttonClasses } from '../../components';
+import { Icon, SoundToggle, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
 import { BoardCanvas, GRID } from '../../rendering';
 import { MODIFIER_KEYS } from '../setup';
@@ -14,6 +14,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { GAME_CONFIG, MODIFIER_ICONS } from './config';
 import { describeSquare } from './describe';
 import { gameStartsWithReveal, parseGameConfig, resolveGame, buildResultState } from './gameSetup';
+import { GameLayout } from './GameLayout';
 import { HandoverOverlay } from './HandoverOverlay';
 import { noticeMessage, seatLabels } from './labels';
 import { ModifierPanel } from './ModifierPanel';
@@ -101,8 +102,10 @@ function GamePlay({ game, createEngine }: { game: ResolvedGame; createEngine: ()
   const ownBlob = blobs[viewer];
 
   return (
-    <PageFrame className="justify-between gap-gutter-md py-gutter-md">
-      <header className="flex flex-col gap-gutter-sm">
+    <>
+      <GameLayout
+        header={
+          <>
         <ScoreBar labels={labels} blobs={blobs} scores={controller.scores} active={outcome ? [] : active} locked={locked} />
         <div className="flex items-center justify-between gap-gutter-xs">
           <div className="px-gutter-sm py-gutter-xs bg-surface-container-lowest text-tertiary border-2 border-tertiary rounded inline-flex items-center gap-gutter-xs">
@@ -112,31 +115,29 @@ function GamePlay({ game, createEngine }: { game: ResolvedGame; createEngine: ()
             </span>
           </div>
         </div>
-      </header>
-
-      <main className="flex flex-col items-center gap-gutter-sm">
-        <div className="w-full min-h-[24px]" role="status" aria-live="polite">
+          </>
+        }
+        status={
           <p className="font-title text-title-md text-on-surface text-center" data-testid="status-line">
             {t(status.key, status.params)}
           </p>
-        </div>
-        <div
-          dir="ltr"
-          className="w-full aspect-square bg-surface-dim border-2 border-tertiary rounded-md p-gutter-sm shadow-lip crt-scanlines"
-          style={{ maxWidth: 'max(280px, calc(100dvh - 360px))' }}
-        >
-          <BoardCanvas
-            scene={scene}
-            onCellTap={controller.tapCell}
-            label={t('game.board.label')}
-            describeCell={(at) => {
-              const cell = scene.cells[at.row * GRID + at.col];
-              return cell ? describeSquare(cell, at, ownBlob, t) : '';
-            }}
-            fallback={t('game.board.error')}
-          />
-        </div>
-        <div className="w-full min-h-[40px]" role="status" aria-live="polite">
+        }
+        board={
+          <div dir="ltr" className="h-full w-full aspect-square bg-surface-dim border-2 border-tertiary rounded-md p-1 min-[360px]:p-gutter-sm shadow-lip crt-scanlines">
+            <BoardCanvas
+              scene={scene}
+              onCellTap={controller.tapCell}
+              label={t('game.board.label')}
+              describeCell={(at) => {
+                const cell = scene.cells[at.row * GRID + at.col];
+                return cell ? describeSquare(cell, at, ownBlob, t) : '';
+              }}
+              fallback={t('game.board.error')}
+            />
+          </div>
+        }
+        notice={
+          <>
           {noticeText && (
             <p
               key={notice?.id}
@@ -151,10 +152,11 @@ function GamePlay({ game, createEngine }: { game: ResolvedGame; createEngine: ()
               {t('game.ai.retry')}
             </button>
           )}
-        </div>
-      </main>
-
-      <footer className="flex flex-col gap-gutter-sm">
+        
+          </>
+        }
+        footer={
+          <>
         <ModifierPanel controller={controller} opponentName={labels[opponent].sentence} />
         <div className="flex items-center justify-between gap-gutter-sm">
           <button
@@ -177,7 +179,10 @@ function GamePlay({ game, createEngine }: { game: ResolvedGame; createEngine: ()
           <CrtToggle />
           <SoundToggle soundOn={soundOn} onToggle={toggleSound} />
         </div>
-      </footer>
+          </>
+        }
+      />
+
 
       {controller.handover && (
         <HandoverOverlay labels={labels[viewer]} blob={blobs[viewer]} onReady={controller.acknowledgeHandover} />
@@ -206,7 +211,8 @@ function GamePlay({ game, createEngine }: { game: ResolvedGame; createEngine: ()
           }}
         />
       )}
-    </PageFrame>
+    </>
+
   );
 }
 

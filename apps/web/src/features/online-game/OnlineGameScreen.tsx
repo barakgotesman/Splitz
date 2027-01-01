@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { RoomSnapshot } from '@splitz/shared';
 import { ONLINE_ERROR_KEYS } from '../../api-client';
-import { Icon, PageFrame, SoundToggle, buttonClasses } from '../../components';
+import { Icon, SoundToggle, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
 import { BoardCanvas, GRID } from '../../rendering';
 import { ConfirmDialog } from '../game/ConfirmDialog';
@@ -9,6 +9,7 @@ import { MODIFIER_ICONS } from '../game/config';
 import { describeSquare } from '../game/describe';
 import { noticeMessage, seatLabels } from '../game/labels';
 import { ModifierPanel } from '../game/ModifierPanel';
+import { GameLayout } from '../game/GameLayout';
 import { ModifierReveal } from '../game/ModifierReveal';
 import { ScoreBar } from '../game/ScoreBar';
 import { useSoundSetting } from '../home/useSoundSetting';
@@ -94,8 +95,10 @@ function OnlineMatch({
   const away = snapshot.phase === 'playing' && opponentSeat !== undefined && !opponentSeat.connected;
 
   return (
-    <PageFrame className="justify-between gap-gutter-md py-gutter-md">
-      <header className="flex flex-col gap-gutter-sm">
+    <>
+      <GameLayout
+        header={
+          <>
         <ScoreBar labels={labels} blobs={blobs} scores={controller.scores} active={active} locked={locked} />
         <div className="flex items-center justify-between gap-gutter-xs">
           <div className="px-gutter-sm py-gutter-xs bg-surface-container-lowest text-tertiary border-2 border-tertiary rounded inline-flex items-center gap-gutter-xs">
@@ -116,31 +119,29 @@ function OnlineMatch({
             <span>{t('online.game.opponentAway', { name: labels[opponent].sentence })}</span>
           </p>
         )}
-      </header>
-
-      <main className="flex flex-col items-center gap-gutter-sm">
-        <div className="w-full min-h-[24px]" role="status" aria-live="polite">
+          </>
+        }
+        status={
           <p className="font-title text-title-md text-on-surface text-center" data-testid="status-line">
             {t(status.key, status.params)}
           </p>
-        </div>
-        <div
-          dir="ltr"
-          className="w-full aspect-square bg-surface-dim border-2 border-tertiary rounded-md p-gutter-sm shadow-lip crt-scanlines"
-          style={{ maxWidth: 'max(280px, calc(100dvh - 400px))' }}
-        >
-          <BoardCanvas
-            scene={scene}
-            onCellTap={controller.tapCell}
-            label={t('game.board.label')}
-            describeCell={(at) => {
-              const cell = scene.cells[at.row * GRID + at.col];
-              return cell ? describeSquare(cell, at, blobs[viewer], t) : '';
-            }}
-            fallback={t('game.board.error')}
-          />
-        </div>
-        <div className="w-full min-h-[40px] flex flex-col gap-gutter-xs" role="status" aria-live="polite">
+        }
+        board={
+          <div dir="ltr" className="h-full w-full aspect-square bg-surface-dim border-2 border-tertiary rounded-md p-1 min-[360px]:p-gutter-sm shadow-lip crt-scanlines">
+            <BoardCanvas
+              scene={scene}
+              onCellTap={controller.tapCell}
+              label={t('game.board.label')}
+              describeCell={(at) => {
+                const cell = scene.cells[at.row * GRID + at.col];
+                return cell ? describeSquare(cell, at, blobs[viewer], t) : '';
+              }}
+              fallback={t('game.board.error')}
+            />
+          </div>
+        }
+        notice={
+          <>
           {noticeText && (
             <p
               key={notice?.id}
@@ -155,11 +156,12 @@ function OnlineMatch({
               {t(ONLINE_ERROR_KEYS[controller.error])}
             </p>
           )}
-        </div>
+        
         <ReceivedEmotes panel={emotes} snapshot={snapshot} />
-      </main>
-
-      <footer className="flex flex-col gap-gutter-sm">
+          </>
+        }
+        footer={
+          <>
         <ModifierPanel controller={controller} opponentName={labels[opponent].sentence} />
         {showEmotes && <EmoteBar panel={emotes} snapshot={snapshot} hideReceived />}
         <div className="flex items-center justify-between gap-gutter-sm">
@@ -182,7 +184,10 @@ function OnlineMatch({
           </button>
           <SoundToggle soundOn={soundOn} onToggle={toggleSound} />
         </div>
-      </footer>
+          </>
+        }
+      />
+
 
       {confirmLeave && (
         <ConfirmDialog
@@ -194,7 +199,8 @@ function OnlineMatch({
           onConfirm={() => void leaveRoom()}
         />
       )}
-    </PageFrame>
+    </>
+
   );
 }
 
