@@ -1,0 +1,1 @@
+{"root":["./src/main.ts","./src/server.test.ts","./src/server.ts","./src/config/env.ts","./src/http/staticfiles.ts","./src/services/rooms.test.ts","./src/services/rooms.ts","./src/sockets/handlers.ts"],"version":"6.0.3"}

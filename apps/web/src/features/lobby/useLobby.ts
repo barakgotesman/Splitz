@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { RoomPlayer, RoomSettings, RoomSnapshot } from '@splitz/shared';
+import type { BlobId, RoomPlayer, RoomSettings, RoomSnapshot } from '@splitz/shared';
 import type { ClientErrorCode } from '../../api-client';
 import { LOBBY_CONFIG } from './config';
 import { inviteUrl } from './invite';
@@ -33,6 +33,8 @@ export interface Lobby {
   readonly start: StartState;
   /** The other seat, when someone sits there. */
   readonly opponent: RoomPlayer | null;
+  /** My own seat. */
+  readonly me: RoomPlayer | null;
   readonly url: string;
   readonly inviteCopy: CopyControl;
   readonly codeCopy: CopyControl;
@@ -48,6 +50,8 @@ export interface Lobby {
   readonly leave: () => void;
   readonly changeSettings: (patch: Partial<RoomSettings>) => void;
   readonly startMatch: () => void;
+  /** Asks for a different blob for my seat; a refusal shows as `error`. */
+  readonly changeBlob: (blob: BlobId) => void;
   readonly copyInvite: () => void;
   readonly copyCode: () => void;
 }
@@ -124,6 +128,17 @@ export function useLobby(): Lobby {
     });
   }, [room, starting]);
 
+  const changeBlob = useCallback(
+    (blob: BlobId) => {
+      setError(null);
+      void room.updateBlob(blob).then((result) => {
+        if (!result.ok) setError(result.code);
+      });
+    },
+    [room],
+  );
+
+  const me = snapshot?.players.find((p) => p.player === snapshot.you.player) ?? null;
   const opponent = snapshot?.players.find((p) => p.player !== snapshot.you.player) ?? null;
   const url = snapshot ? inviteUrl(window.location.origin, snapshot.code) : '';
 
@@ -138,6 +153,7 @@ export function useLobby(): Lobby {
     isHost,
     start,
     opponent,
+    me,
     url,
     inviteCopy,
     codeCopy,
@@ -151,6 +167,7 @@ export function useLobby(): Lobby {
     leave: () => void leaveRoom(),
     changeSettings,
     startMatch,
+    changeBlob,
     copyInvite: () => inviteCopy.copy(url),
     copyCode: () => codeCopy.copy(snapshot?.code ?? ''),
   };

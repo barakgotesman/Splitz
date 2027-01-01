@@ -1,15 +1,14 @@
 import { z } from 'zod';
-import type { BoardId, Difficulty, ModifierId } from '@splitz/shared';
+import { BLOB_IDS } from '@splitz/shared';
+import type { BlobId, BoardId, Difficulty, ModifierId } from '@splitz/shared';
 import { readJson, writeJson } from './storage';
 
 const SETUP_KEY = 'splitz.setup.cpu';
 const SETUP_VERSION = 1;
 
-/** The blobs a player can pick. */
-export const BLOB_IDS = ['goop', 'poppy', 'zap', 'plum'] as const;
-
-/** Identifier of a pickable blob. */
-export type BlobId = (typeof BLOB_IDS)[number];
+// The blob list lives once in @splitz/shared; re-exported so existing imports keep working.
+export { BLOB_IDS };
+export type { BlobId };
 
 /** The remembered choices of the vs-computer setup. Board and modifier may be `random`. */
 export interface CpuSetupChoices {

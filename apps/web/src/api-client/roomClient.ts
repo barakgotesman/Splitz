@@ -1,5 +1,5 @@
-import type { Action, EmoteId, RoomSettings, RoomSnapshot } from '@splitz/shared';
-import { clearRoomSession, loadRoomSession, saveRoomSession } from '../storage';
+import type { Action, BlobId, EmoteId, RoomSettings, RoomSnapshot } from '@splitz/shared';
+import { clearRoomSession, loadCpuSetup, loadRoomSession, saveRoomSession } from '../storage';
 import { CLIENT_CONFIG } from './config';
 import { parseAck, parseEmote, parseSnapshot } from './parse';
 import type {
@@ -291,8 +291,8 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
       };
     },
     connect,
-    createRoom: (name) => takeSeat('room:create', { name }),
-    joinRoom: (code, name) => takeSeat('room:join', { code, name }),
+    createRoom: (name, blob) => takeSeat('room:create', { name, blob: blob ?? loadCpuSetup().blob }),
+    joinRoom: (code, name, blob) => takeSeat('room:join', { code, name, blob: blob ?? loadCpuSetup().blob }),
     resume,
     leave: async () => {
       // Forget the seat first: the UI must not stay in a room we asked to leave, even if the network is down.
@@ -301,6 +301,7 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
       if (socket?.connected) await request('room:leave', {});
     },
     updateSettings: (settings: RoomSettings) => simple('room:settings', settings),
+    updateBlob: (blob: BlobId) => simple('room:blob', { blob }),
     start: () => simple('room:start', {}),
     backToLobby: () => simple('room:back-to-lobby', {}),
     sendAction: (action: Action) => simple('game:action', { action }),

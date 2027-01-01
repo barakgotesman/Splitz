@@ -15,6 +15,7 @@ export const ONLINE_ERROR_KEYS: Readonly<Record<ClientErrorCode, TranslationKey>
   invalid_action: 'online.error.invalid_action',
   invalid_emote: 'online.error.invalid_emote',
   emote_too_fast: 'online.error.emote_too_fast',
+  blob_taken: 'online.error.blob_taken',
   invalid_request: 'online.error.invalid_request',
   connection_failed: 'online.error.connection_failed',
   timeout: 'online.error.timeout',

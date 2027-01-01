@@ -63,3 +63,9 @@ export const EMOTE_IDS = ['gg', 'wow', 'oops', 'nice', 'hurry', 'hello'] as cons
 /** One of the fixed emotes. */
 export type EmoteId = (typeof EMOTE_IDS)[number];
 
+
+/** The playable characters (blobs), in default-assignment order. The single source for web and server. */
+export const BLOB_IDS = ['goop', 'poppy', 'zap', 'plum'] as const;
+
+/** One of the playable characters. */
+export type BlobId = (typeof BLOB_IDS)[number];

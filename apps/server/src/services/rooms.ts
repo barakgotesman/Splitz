@@ -1,6 +1,7 @@
-import { BOARD_IDS, EMOTE_IDS, MODIFIER_IDS, ROOM_CONFIG, SPECIAL_MODIFIER_IDS, createMatch, generateRoomCode, matchOutcome, parsePlayerName, parseRoomCode, pickRandom, play, viewFor } from '@splitz/shared';
+import { BLOB_IDS, BOARD_IDS, EMOTE_IDS, MODIFIER_IDS, ROOM_CONFIG, SPECIAL_MODIFIER_IDS, createMatch, generateRoomCode, matchOutcome, parsePlayerName, parseRoomCode, pickRandom, play, viewFor } from '@splitz/shared';
 import type {
   Action,
+  BlobId,
   EmoteId,
   Match,
   Player,
@@ -10,6 +11,7 @@ import type {
   RoomResult,
   RoomSettings,
   RoomSnapshot,
+  ResolvedSettings,
 } from '@splitz/shared';
 
 /** An expected failure of a room operation. */
@@ -40,6 +42,7 @@ interface Seat {
   token: string;
   name: string;
   player: Player;
+  blob: BlobId;
   connected: boolean;
   disconnectedAt: number | null;
   lastEmoteAt: number | null;
@@ -52,6 +55,8 @@ interface Room {
   settings: RoomSettings;
   phase: RoomPhase;
   match: Match | null;
+  /** Board and modifier chosen when the match started (random settings resolved). */
+  resolved: ResolvedSettings | null;
   result: RoomResult | null;
   lastActivity: number;
 }
@@ -73,10 +78,11 @@ export class RoomService {
   /**
    * Creates a room and seats its host as player 1.
    * @param rawName - Host name as typed.
+   * @param blob - The host's requested character; the first free one when missing.
    * @returns The room code and the host's seat token.
    * @throws RoomError `invalid_name`.
    */
-  createRoom(rawName: string): { code: string; token: string } {
+  createRoom(rawName: string, blob?: BlobId): { code: string; token: string } {
     const name = this.cleanName(rawName);
     let code = generateRoomCode(this.deps.rng);
     while (this.rooms.has(code)) code = generateRoomCode(this.deps.rng);
@@ -87,11 +93,12 @@ export class RoomService {
       settings: DEFAULT_SETTINGS,
       phase: 'lobby',
       match: null,
+      resolved: null,
       result: null,
       lastActivity: this.deps.now(),
     };
     this.rooms.set(code, room);
-    const seat = this.addSeat(room, name, 'p1');
+    const seat = this.addSeat(room, name, 'p1', blob);
     room.hostToken = seat.token;
     return { code, token: seat.token };
   }
@@ -100,10 +107,11 @@ export class RoomService {
    * Seats a second player.
    * @param rawCode - Room code as typed or taken from an invite URL.
    * @param rawName - Player name as typed.
+   * @param blob - Requested character; when the host already has it, the first free one is given.
    * @returns The room code and the new seat token.
    * @throws RoomError `invalid_code`, `invalid_name`, `room_not_found` or `room_full`.
    */
-  joinRoom(rawCode: string, rawName: string): { code: string; token: string } {
+  joinRoom(rawCode: string, rawName: string, blob?: BlobId): { code: string; token: string } {
     const code = parseRoomCode(rawCode);
     if (!code) throw new RoomError('invalid_code');
     const name = this.cleanName(rawName);
@@ -111,7 +119,7 @@ export class RoomService {
     if (!room) throw new RoomError('room_not_found');
     if (room.seats.length >= 2 || room.phase !== 'lobby') throw new RoomError('room_full');
     const free: Player = room.seats.some((s) => s.player === 'p1') ? 'p2' : 'p1';
-    const seat = this.addSeat(room, name, free);
+    const seat = this.addSeat(room, name, free, blob);
     this.touch(room);
     return { code, token: seat.token };
   }
@@ -150,8 +158,22 @@ export class RoomService {
    */
   leave(token: string): void {
     const { room, seat } = this.mustSeat(token);
-    if (room.phase === 'playing') this.finishByForfeit(room, seat.player, 'forfeit');
+    if (room.phase === 'playing') this.finishByForfeit(room, seat, 'forfeit');
     this.removeSeat(room, seat);
+  }
+
+  /**
+   * Changes a seat's character while the room is in its lobby.
+   * @param token - The caller's seat token.
+   * @param blob - The character wanted.
+   * @throws RoomError `wrong_phase` outside the lobby, or `blob_taken` when the other seat has it.
+   */
+  changeBlob(token: string, blob: BlobId): void {
+    const { room, seat } = this.mustSeat(token);
+    if (room.phase !== 'lobby') throw new RoomError('wrong_phase');
+    if (room.seats.some((s) => s !== seat && s.blob === blob)) throw new RoomError('blob_taken');
+    seat.blob = blob;
+    this.touch(room);
   }
 
   /**
@@ -183,6 +205,7 @@ export class RoomService {
     const modifier =
       room.settings.modifier === 'random' ? pickRandom(SPECIAL_MODIFIER_IDS, this.deps.rng) : room.settings.modifier;
     room.match = createMatch(modifier, board);
+    room.resolved = { board, modifier };
     room.phase = 'playing';
     room.result = null;
     this.touch(room);
@@ -206,7 +229,7 @@ export class RoomService {
     const outcome = matchOutcome(room.match);
     if (outcome) {
       room.phase = 'finished';
-      room.result = { winner: outcome.winner, reason: 'normal' };
+      room.result = { winner: outcome.winner, reason: 'normal', leaver: null };
     }
     this.touch(room);
   }
@@ -240,6 +263,7 @@ export class RoomService {
     if (room.phase !== 'finished') throw new RoomError('wrong_phase');
     room.phase = 'lobby';
     room.match = null;
+    room.resolved = null;
     room.result = null;
     this.touch(room);
   }
@@ -283,7 +307,7 @@ export class RoomService {
         .filter((s) => !s.connected && s.disconnectedAt !== null && now - s.disconnectedAt >= ROOM_CONFIG.reconnectGraceMs)
         .sort((a, b) => (a.disconnectedAt ?? 0) - (b.disconnectedAt ?? 0));
       for (const seat of expired) {
-        if (room.phase === 'playing') this.finishByForfeit(room, seat.player, 'timeout');
+        if (room.phase === 'playing') this.finishByForfeit(room, seat, 'timeout');
         this.removeSeat(room, seat);
       }
       if (expired.length > 0) (this.rooms.has(room.code) ? changed : removed).push(room.code);
@@ -308,13 +332,18 @@ export class RoomService {
    * @param room - Room to join.
    * @param name - Cleaned name.
    * @param player - Seat to take.
+   * @param wanted - Requested character; falls back to the first free one when taken or missing.
    * @returns The new seat.
    */
-  private addSeat(room: Room, name: string, player: Player): Seat {
+  private addSeat(room: Room, name: string, player: Player, wanted?: BlobId): Seat {
+    // Two players never share a character, so a taken request quietly becomes the first free one.
+    const taken = new Set(room.seats.map((s) => s.blob));
+    const blob = wanted && !taken.has(wanted) ? wanted : (BLOB_IDS.find((id) => !taken.has(id)) ?? BLOB_IDS[0]);
     const seat: Seat = {
       token: this.deps.newToken(),
       name,
       player,
+      blob,
       connected: true,
       disconnectedAt: null,
       lastEmoteAt: null,
@@ -340,12 +369,16 @@ export class RoomService {
   /**
    * Ends a running match because a player left or timed out.
    * @param room - The room.
-   * @param loser - The player who left.
+   * @param loser - The seat that left; its name is copied onto the result because the seat is removed next.
    * @param reason - Why the match ended.
    */
-  private finishByForfeit(room: Room, loser: Player, reason: 'forfeit' | 'timeout'): void {
+  private finishByForfeit(room: Room, loser: Seat, reason: 'forfeit' | 'timeout'): void {
     room.phase = 'finished';
-    room.result = { winner: loser === 'p1' ? 'p2' : 'p1', reason };
+    room.result = {
+      winner: loser.player === 'p1' ? 'p2' : 'p1',
+      reason,
+      leaver: { player: loser.player, name: loser.name },
+    };
   }
 
   /**
@@ -416,10 +449,12 @@ export class RoomService {
         name: s.name,
         connected: s.connected,
         isHost: s.token === room.hostToken,
+        blob: s.blob,
       })),
       you: { player: seat.player, isHost: seat.token === room.hostToken },
       view: room.match ? viewFor(room.match, seat.player) : null,
       result: room.result,
+      resolved: room.resolved,
     };
   }
 }

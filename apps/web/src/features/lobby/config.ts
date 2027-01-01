@@ -1,7 +1,6 @@
 import { EMOTE_IDS, ROOM_CONFIG } from '@splitz/shared';
-import type { EmoteId, Player } from '@splitz/shared';
+import type { EmoteId } from '@splitz/shared';
 import type { TranslationKey } from '../../i18n';
-import type { BlobId } from '../../storage';
 
 /** Tunables and lookup tables of the Lobby and the online emotes, defined once. */
 export const LOBBY_CONFIG = {
@@ -17,9 +16,6 @@ export const LOBBY_CONFIG = {
   seats: 2,
   routes: { home: '/', join: '/join', lobby: '/lobby', game: '/game/online' },
 } as const;
-
-/** Online matches have no blob picker: the seat decides the blob so both players see the same colors. */
-export const SEAT_BLOBS: Readonly<Record<Player, BlobId>> = { p1: 'goop', p2: 'poppy' };
 
 /** The fixed emotes in display order. */
 export const EMOTES: readonly EmoteId[] = EMOTE_IDS;
