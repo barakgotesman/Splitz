@@ -30,6 +30,7 @@ function TotalsCard({ item }: { item: TotalsView }) {
   return (
     <div
       data-testid={`totals-${item.difficulty}`}
+      data-stagger
       className="bg-surface-container-lowest border-2 border-outline rounded-md p-gutter-sm shadow-lip-sm flex flex-col gap-1 text-center min-w-0"
     >
       <span className="font-label text-label-sm text-on-surface-variant">{item.label}</span>
@@ -50,6 +51,7 @@ function MatchRow({ row }: { row: MatchRowView }) {
   return (
     <li
       data-testid="match-row"
+      data-stagger
       data-result={row.result}
       className="p-gutter-md bg-surface-container-lowest border-2 border-outline rounded-md flex items-center justify-between gap-gutter-sm"
     >
@@ -112,6 +114,7 @@ export function ScoreboardScreen() {
       {view.empty ? (
         <main
           data-testid="scoreboard-empty"
+          data-stagger
           className="flex-1 flex flex-col items-center justify-center text-center gap-gutter-md bg-surface-container-lowest border-2 border-outline rounded-lg p-gutter-xl shadow-lip"
         >
           <Icon name="emoji_events" className="text-display-lg text-tertiary" />
@@ -133,6 +136,7 @@ export function ScoreboardScreen() {
             </div>
             <div
               data-testid="totals-overall"
+              data-stagger
               className="bg-surface-dim border-2 border-outline rounded-md p-gutter-sm shadow-lip-sm flex items-center justify-between gap-gutter-sm"
             >
               <span className="font-label text-label-sm text-on-surface-variant">{t('scoreboard.overall')}</span>

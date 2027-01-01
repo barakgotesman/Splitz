@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BlobIcon, Icon, buttonClasses } from '../../components';
+import { useDialogEntrance } from '../../motion';
 import { useI18n } from '../../i18n';
 import type { BlobId } from '../../storage';
 import type { SeatLabels } from './labels';
@@ -24,6 +25,10 @@ export interface HandoverOverlayProps {
 export function HandoverOverlay({ labels, blob, onReady }: HandoverOverlayProps) {
   const { t } = useI18n();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  // The cover is opaque from the first frame: it hides the previous player's board, so only the panel animates.
+  useDialogEntrance(backdropRef, panelRef, false);
 
   useEffect(() => {
     buttonRef.current?.focus();
@@ -31,12 +36,13 @@ export function HandoverOverlay({ labels, blob, onReady }: HandoverOverlayProps)
 
   return (
     <div
+      ref={backdropRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="handover-title"
       className="fixed inset-0 z-30 bg-surface flex items-center justify-center px-page-margin"
     >
-      <div className="w-full max-w-[360px] flex flex-col items-center gap-gutter-lg text-center">
+      <div ref={panelRef} className="w-full max-w-[360px] flex flex-col items-center gap-gutter-lg text-center">
         <Icon name="swap_horiz" className="text-tertiary text-[40px]" />
         <BlobIcon blob={blob} size={96} />
         <h1 id="handover-title" className="font-headline text-headline-lg text-tertiary">

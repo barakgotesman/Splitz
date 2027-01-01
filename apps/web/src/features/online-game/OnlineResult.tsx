@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { RoomSnapshot } from '@splitz/shared';
 import { ONLINE_ERROR_KEYS } from '../../api-client';
-import { ArcadeButton, Icon, PageFrame } from '../../components';
+import { ArcadeButton, CountUp, Icon, PageFrame } from '../../components';
 import { useI18n } from '../../i18n';
+import { MOTION_CONFIG, useCelebration } from '../../motion';
 import { BOARD_KEYS, MODIFIER_KEYS } from '../setup/config';
 import { buildOnlineResult } from './resultView';
 import type { ResultTone } from './resultView';
@@ -37,6 +38,8 @@ export function OnlineResult({ snapshot, controller, onLeave }: OnlineResultProp
   const { t } = useI18n();
   const back = useBackToLobby();
   const view = buildOnlineResult(snapshot, controller.scores, t);
+  const bannerRef = useRef<HTMLElement | null>(null);
+  useCelebration(bannerRef, view.tone);
 
   useEffect(() => {
     document.title = t('result.pageTitle');
@@ -46,7 +49,9 @@ export function OnlineResult({ snapshot, controller, onLeave }: OnlineResultProp
     <PageFrame className="justify-between gap-gutter-lg">
       <main className="flex flex-col gap-gutter-lg flex-1 justify-center">
         <section
+          ref={bannerRef}
           data-testid="result-banner"
+          data-stagger
           data-tone={view.tone}
           className="bg-surface-dim text-on-surface border-2 border-tertiary rounded-lg p-gutter-xl shadow-lip flex flex-col items-center text-center gap-gutter-md"
         >
@@ -58,6 +63,7 @@ export function OnlineResult({ snapshot, controller, onLeave }: OnlineResultProp
 
         <section
           aria-label={t('result.score.heading')}
+          data-stagger
           className="bg-surface-container-lowest border-2 border-outline rounded-md p-gutter-lg shadow-lip grid grid-cols-2 gap-gutter-md text-center"
         >
           {view.seats.map((seat) => (
@@ -70,14 +76,22 @@ export function OnlineResult({ snapshot, controller, onLeave }: OnlineResultProp
               <span className={`font-label text-label-sm max-w-full break-words ${seat.seat === 'p1' ? 'text-primary' : 'text-secondary'}`}>
                 <bdi>{seat.label}</bdi>
               </span>
-              <span dir="ltr" className="font-mono text-mono-lg tabular-nums text-on-surface">
-                {seat.score ?? '?'}
-              </span>
+              {seat.score === null ? (
+                <span dir="ltr" className="font-mono text-mono-lg tabular-nums text-on-surface">
+                  ?
+                </span>
+              ) : (
+                <CountUp
+                  value={seat.score}
+                  count={{ fromZero: true, duration: MOTION_CONFIG.count.resultDuration, delay: MOTION_CONFIG.count.resultDelay }}
+                  className="font-mono text-mono-lg tabular-nums text-on-surface"
+                />
+              )}
             </div>
           ))}
         </section>
 
-        <dl className="grid grid-cols-2 gap-gutter-sm text-center">
+        <dl data-stagger className="grid grid-cols-2 gap-gutter-sm text-center">
           <div className="bg-surface-container-lowest border-2 border-outline rounded p-gutter-sm flex flex-col gap-gutter-xs">
             <dt className="font-label text-label-sm text-on-surface-variant">{t('result.board')}</dt>
             <dd data-testid="result-board" className="font-body text-body-md">
@@ -93,7 +107,7 @@ export function OnlineResult({ snapshot, controller, onLeave }: OnlineResultProp
         </dl>
       </main>
 
-      <footer className="flex flex-col gap-gutter-sm">
+      <footer data-stagger className="flex flex-col gap-gutter-sm">
         {snapshot.you.isHost ? (
           <ArcadeButton onClick={back.go} disabled={back.busy} className="w-full min-h-[52px]">
             <Icon name="replay" className="text-title-lg" />

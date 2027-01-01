@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BlobIcon, Icon } from '../../components';
+import { BlobIcon, Icon, IdleBob } from '../../components';
 import { useI18n } from '../../i18n';
 import { BoardPreview } from './BoardPreview';
 import { BLOB_IDS, BLOB_KEYS, BOARD_IDS, BOARD_KEYS, MODIFIER_IDS, MODIFIER_KEYS, RANDOM } from './config';
@@ -76,6 +76,7 @@ export function BlobPicker({
             <button
               key={blob}
               type="button"
+              data-stagger
               aria-pressed={selected}
               aria-label={reason ?? labels[blob] ?? name}
               disabled={reason !== undefined}
@@ -94,11 +95,14 @@ export function BlobPicker({
           <button
             key={blob}
             type="button"
+            data-stagger
             aria-pressed={selected}
             onClick={() => onChange(blob)}
             className={`${CHOICE_BASE} min-h-[88px] p-gutter-sm rounded-md shadow-lip flex items-center gap-gutter-sm text-start ${selected ? accentClass : UNSELECTED}`}
           >
-            <BlobIcon blob={blob} />
+            <IdleBob phase={BLOB_IDS.indexOf(blob) * 0.12}>
+              <BlobIcon blob={blob} />
+            </IdleBob>
             <span className="flex flex-col">
               <span className="font-title text-title-md">{name}</span>
               <span className={`font-label text-label-sm ${selected ? '' : 'text-on-surface-variant'}`}>
@@ -137,6 +141,7 @@ export function BoardGrid({ value, onChange }: BoardGridProps) {
           <button
             key={board}
             type="button"
+            data-stagger
             aria-pressed={selected}
             onClick={() => onChange(board)}
             className={`${CHOICE_BASE} min-h-[76px] p-gutter-sm rounded shadow-lip-sm flex flex-col items-center justify-center gap-gutter-xs ${style}`}
@@ -174,6 +179,7 @@ export function ModifierChips({ value, onChange }: ModifierChipsProps) {
           <button
             key={modifier}
             type="button"
+            data-stagger
             aria-pressed={selected}
             onClick={() => onChange(modifier)}
             className={`${CHOICE_BASE} min-h-[44px] px-gutter-md py-gutter-sm rounded shadow-lip-xs inline-flex items-center gap-gutter-xs font-label text-label-sm ${selected ? 'bg-tertiary-container text-on-tertiary-container' : UNSELECTED}`}

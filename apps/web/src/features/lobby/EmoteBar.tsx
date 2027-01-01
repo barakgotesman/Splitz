@@ -1,7 +1,10 @@
+import { useRef } from 'react';
+import type { ReactNode } from 'react';
 import { ONLINE_ERROR_KEYS } from '../../api-client';
 import { Icon } from '../../components';
 import { useI18n } from '../../i18n';
-import { EMOTES, EMOTE_ICONS, EMOTE_KEYS } from './config';
+import { useBubble } from '../../motion';
+import { EMOTES, EMOTE_ICONS, EMOTE_KEYS, LOBBY_CONFIG } from './config';
 import type { EmotePanel } from './useEmotePanel';
 import type { RoomSnapshot } from '@splitz/shared';
 
@@ -12,6 +15,25 @@ export interface EmoteBarProps {
   readonly snapshot: RoomSnapshot;
   /** Leave out the received emotes (the screen shows them elsewhere). */
   readonly hideReceived?: boolean;
+}
+
+/**
+ * One received emote: it pops in and floats away at the end of its time on screen.
+ * @param props - Component props.
+ * @param props.children - The emote content.
+ * @returns The bubble element.
+ */
+function EmoteBubble({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  useBubble(ref, LOBBY_CONFIG.emoteShowMs);
+  return (
+    <span
+      ref={ref}
+      className="inline-flex items-center gap-gutter-xs bg-tertiary-container text-on-tertiary-container border-2 border-outline rounded px-gutter-sm py-gutter-xs font-label text-label-sm shadow-lip-xs"
+    >
+      {children}
+    </span>
+  );
 }
 
 /**
@@ -33,15 +55,12 @@ export function ReceivedEmotes({ panel, snapshot }: EmoteBarProps) {
   return (
     <div role="status" aria-live="polite" className="flex flex-wrap gap-gutter-xs min-h-[32px]" data-testid="emotes-received">
       {panel.shown.map((item) => (
-        <span
-          key={item.id}
-          className="inline-flex items-center gap-gutter-xs bg-tertiary-container text-on-tertiary-container border-2 border-outline rounded px-gutter-sm py-gutter-xs font-label text-label-sm shadow-lip-xs"
-        >
+        <EmoteBubble key={item.id}>
           <Icon name={EMOTE_ICONS[item.emote]} className="text-title-md" />
           <span>
             <bdi>{nameOf(item.from)}</bdi>: {t(EMOTE_KEYS[item.emote])}
           </span>
-        </span>
+        </EmoteBubble>
       ))}
     </div>
   );
@@ -65,7 +84,7 @@ export function EmoteBar({ panel, snapshot, hideReceived = false }: EmoteBarProp
       : t('lobby.emotes.hint');
 
   return (
-    <section aria-labelledby="emotes-title" className="flex flex-col gap-gutter-sm">
+    <section aria-labelledby="emotes-title" data-stagger className="flex flex-col gap-gutter-sm">
       <h2 id="emotes-title" className="font-title text-title-md text-on-surface">
         {t('lobby.emotes.title')}
       </h2>

@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArcadeButton, Icon, PageFrame } from '../../components';
+import { ArcadeButton, CountUp, Icon, PageFrame } from '../../components';
 import { useI18n } from '../../i18n';
+import { MOTION_CONFIG, useCelebration } from '../../motion';
 import { parseResultState } from '../game/gameSetup';
 import type { ResultState } from '../game';
 import { BOARD_KEYS, MODIFIER_KEYS } from '../setup';
@@ -28,6 +29,8 @@ function ResultContent({ state }: { state: ResultState }) {
   const navigate = useNavigate();
   const view = useMemo(() => buildResultView(state, t), [state, t]);
   useRecordMatch(state);
+  const bannerRef = useRef<HTMLElement | null>(null);
+  useCelebration(bannerRef, view.tone);
 
   useEffect(() => {
     document.title = t('result.pageTitle');
@@ -39,7 +42,9 @@ function ResultContent({ state }: { state: ResultState }) {
     <PageFrame className="justify-between gap-gutter-lg">
       <main className="flex flex-col gap-gutter-lg flex-1 justify-center">
         <section
+          ref={bannerRef}
           data-testid="result-banner"
+          data-stagger
           data-tone={view.tone}
           className="bg-surface-dim text-on-surface border-2 border-tertiary rounded-lg p-gutter-xl shadow-lip flex flex-col items-center text-center gap-gutter-md"
         >
@@ -51,6 +56,7 @@ function ResultContent({ state }: { state: ResultState }) {
 
         <section
           aria-label={t('result.score.heading')}
+          data-stagger
           className="bg-surface-container-lowest border-2 border-outline rounded-md p-gutter-lg shadow-lip grid grid-cols-2 gap-gutter-md text-center"
         >
           {view.seats.map((seat) => (
@@ -63,14 +69,16 @@ function ResultContent({ state }: { state: ResultState }) {
               <span className={`font-label text-label-sm max-w-full break-words ${seat.seat === 'p1' ? 'text-primary' : 'text-secondary'}`}>
                 {seat.typed ? <bdi>{seat.label}</bdi> : seat.label}
               </span>
-              <span dir="ltr" className="font-mono text-mono-lg tabular-nums text-on-surface">
-                {seat.score}
-              </span>
+              <CountUp
+                value={seat.score}
+                count={{ fromZero: true, duration: MOTION_CONFIG.count.resultDuration, delay: MOTION_CONFIG.count.resultDelay }}
+                className="font-mono text-mono-lg tabular-nums text-on-surface"
+              />
             </div>
           ))}
         </section>
 
-        <dl className="grid grid-cols-2 gap-gutter-sm text-center">
+        <dl data-stagger className="grid grid-cols-2 gap-gutter-sm text-center">
           <div className="bg-surface-container-lowest border-2 border-outline rounded p-gutter-sm flex flex-col gap-gutter-xs">
             <dt className="font-label text-label-sm text-on-surface-variant">{t('result.board')}</dt>
             <dd data-testid="result-board" className="font-body text-body-md">{t(BOARD_KEYS[state.board])}</dd>
@@ -82,7 +90,7 @@ function ResultContent({ state }: { state: ResultState }) {
         </dl>
       </main>
 
-      <footer className="flex flex-col gap-gutter-sm">
+      <footer data-stagger className="flex flex-col gap-gutter-sm">
         <ArcadeButton onClick={() => navigate(RESULT_CONFIG.routes.game, { replace: true, state: state.config })} className="w-full min-h-[52px]">
           <Icon name="replay" className="text-title-lg" />
           {t('result.playAgain')}

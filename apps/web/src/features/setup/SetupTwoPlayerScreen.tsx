@@ -71,6 +71,7 @@ function PlayerCard({ player, setup }: PlayerCardProps) {
   return (
     <section
       aria-label={playerName}
+      data-stagger
       className={`bg-surface-container-lowest border-2 ${style.card} rounded-md p-gutter-md shadow-lip flex flex-col gap-gutter-sm`}
     >
       <div className="flex items-center justify-between">

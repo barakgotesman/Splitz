@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { RoomSnapshot } from '@splitz/shared';
 import { ONLINE_ERROR_KEYS } from '../../api-client';
-import { Icon, SoundToggle, buttonClasses } from '../../components';
+import { Icon, SlideIn, SoundToggle, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
 import { BoardCanvas, GRID } from '../../rendering';
 import { ConfirmDialog } from '../game/ConfirmDialog';
@@ -124,9 +124,11 @@ function OnlineMatch({
           </>
         }
         status={
-          <p className="font-title text-title-md text-on-surface text-center" data-testid="status-line">
-            {t(status.key, status.params)}
-          </p>
+          <SlideIn key={t(status.key, status.params)} from="up">
+            <p className="font-title text-title-md text-on-surface text-center" data-testid="status-line">
+              {t(status.key, status.params)}
+            </p>
+          </SlideIn>
         }
         board={
           <div dir="ltr" className="h-full w-full aspect-square bg-surface-dim border-2 border-tertiary rounded-md p-1 min-[360px]:p-gutter-sm shadow-lip crt-scanlines">
@@ -145,13 +147,14 @@ function OnlineMatch({
         notice={
           <>
           {noticeText && (
-            <p
-              key={notice?.id}
-              data-testid="notice"
-              className="font-label text-label-lg text-on-tertiary-container bg-tertiary-container border-2 border-outline rounded px-gutter-sm py-gutter-xs text-center"
-            >
-              {t(noticeText.key, noticeText.params)}
-            </p>
+            <SlideIn key={notice?.id} from="start">
+              <p
+                data-testid="notice"
+                className="font-label text-label-lg text-on-tertiary-container bg-tertiary-container border-2 border-outline rounded px-gutter-sm py-gutter-xs text-center"
+              >
+                {t(noticeText.key, noticeText.params)}
+              </p>
+            </SlideIn>
           )}
           {controller.error && (
             <p role="alert" data-testid="action-error" className="font-label text-label-lg text-error text-center">

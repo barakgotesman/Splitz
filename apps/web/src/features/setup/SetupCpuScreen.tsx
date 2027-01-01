@@ -62,6 +62,7 @@ export function SetupCpuScreen() {
                 <button
                   key={difficulty}
                   type="button"
+                  data-stagger
                   aria-pressed={selected}
                   onClick={() => update({ difficulty })}
                   className={`${CHOICE_BASE} min-h-[44px] px-gutter-sm py-gutter-sm rounded shadow-lip-xs font-label text-label-lg ${selected ? 'bg-tertiary-container text-on-tertiary-container' : UNSELECTED}`}

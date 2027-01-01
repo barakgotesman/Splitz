@@ -69,6 +69,7 @@ export function LobbyScreen() {
       <main className="flex flex-col gap-gutter-lg flex-1">
         <section
           aria-labelledby="code-title"
+          data-stagger
           className="bg-surface-dim text-on-surface border-2 border-tertiary rounded-lg p-gutter-lg shadow-lip crt-scanlines flex flex-col items-center gap-gutter-sm text-center"
         >
           <span id="code-title" className="font-label text-label-sm text-primary">

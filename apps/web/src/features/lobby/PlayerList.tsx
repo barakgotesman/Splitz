@@ -1,7 +1,30 @@
+import { useRef } from 'react';
+import type { ReactNode } from 'react';
 import type { RoomSnapshot } from '@splitz/shared';
 import { BlobIcon, Icon } from '../../components';
 import { useI18n } from '../../i18n';
+import { usePop } from '../../motion';
 import { LOBBY_CONFIG } from './config';
+
+/**
+ * One seat row. When the seat gets a player (someone joined) the row pulses once; a seat that is
+ * already taken when the screen opens does not.
+ * @param props - Component props.
+ * @param props.seat - Which seat.
+ * @param props.occupied - Whether a player sits there.
+ * @param props.className - Classes of the row.
+ * @param props.children - The row content.
+ * @returns The list item element.
+ */
+function SeatItem({ seat, occupied, className, children }: { seat: string; occupied: boolean; className: string; children: ReactNode }) {
+  const ref = useRef<HTMLLIElement | null>(null);
+  usePop(ref, occupied, { when: Boolean, scale: 1.05 });
+  return (
+    <li ref={ref} data-testid={`seat-${seat}`} data-stagger className={className}>
+      {children}
+    </li>
+  );
+}
 
 /**
  * The two seats of the room as in the Stitch lobby: a filled card per player (name in `<bdi>`, host
@@ -22,9 +45,10 @@ export function PlayerList({ snapshot }: { snapshot: RoomSnapshot }) {
           const player = snapshot.players.find((p) => p.player === seat);
           if (!player) {
             return (
-              <li
+              <SeatItem
                 key={seat}
-                data-testid={`seat-${seat}`}
+                seat={seat}
+                occupied={false}
                 className="p-gutter-md bg-surface-container border-2 border-dashed border-outline rounded-md flex items-center justify-between"
               >
                 <span className="flex items-center gap-gutter-sm">
@@ -32,14 +56,15 @@ export function PlayerList({ snapshot }: { snapshot: RoomSnapshot }) {
                   <span className="font-body text-body-md text-on-surface-variant">{t('lobby.player.waiting')}</span>
                 </span>
                 <span className="font-label text-label-sm text-on-surface-variant">{seat === 'p1' ? 'P1' : 'P2'}</span>
-              </li>
+              </SeatItem>
             );
           }
           const you = snapshot.you.player === seat;
           return (
-            <li
+            <SeatItem
               key={seat}
-              data-testid={`seat-${seat}`}
+              seat={seat}
+              occupied
               className={`p-gutter-md bg-surface-container-lowest border-2 rounded-md shadow-lip-sm flex items-center justify-between gap-gutter-sm ${
                 seat === 'p1' ? 'border-primary' : 'border-secondary'
               }`}
@@ -71,7 +96,7 @@ export function PlayerList({ snapshot }: { snapshot: RoomSnapshot }) {
                   {seat === 'p1' ? 'P1' : 'P2'}
                 </span>
               </span>
-            </li>
+            </SeatItem>
           );
         })}
       </ul>
