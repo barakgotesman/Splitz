@@ -339,6 +339,31 @@ def draw(rng: np.random.Generator) -> Array:
     return b
 
 
+def coin(rng: np.random.Generator) -> Array:
+    """Coin dropped into the slot: the classic two-note ching with a metallic ring."""
+    b = canvas(0.75, SR)
+    put(b, tone("square", midi(83), 0.07, SR, 0.5, duty=0.5, a=0.001, d=0.05, s=0.6, r=0.01), 0, SR)
+    put(b, tone("square", midi(88), 0.65, SR, 0.45, duty=0.5, a=0.001, d=0.55, s=0.0, r=0.05), 0.07, SR)
+    # Inharmonic partials make it ring like metal rather than like a chip voice.
+    put(b, tone("sine", midi(88) * 2.76, 0.4, SR, 0.18, a=0.001, d=0.35, s=0.0, r=0.03), 0.07, SR)
+    put(b, 0.2 * highpass(noise(rng, 0.02, SR), 8) * adsr(int(0.02 * SR), SR, a=0.0005, d=0.018, s=0, r=0.001), 0, SR)
+    return b
+
+
+def crt_boot(rng: np.random.Generator) -> Array:
+    """A CRT powering on: a low thunk, a static burst and a rising whine that settles."""
+    dur = 1.0
+    b = canvas(dur, SR)
+    put(b, sweep("sine", 110, 42, 0.22, SR, 1.0, a=0.002, d=0.2, s=0.0, r=0.02), 0, SR)
+    put(b, 0.6 * lowpass(noise(rng, 0.18, SR), 24) * adsr(int(0.18 * SR), SR, a=0.001, d=0.16, s=0, r=0.01), 0, SR)
+    n = int(0.85 * SR)
+    whine = sweep("sine", 400, 5200, 0.85, SR, 0.22, a=0.15, d=0.3, s=0.6, r=0.3)
+    put(b, whine, 0.1, SR)
+    put(b, 0.05 * lowpass(noise(rng, 0.85, SR), 3) * adsr(n, SR, a=0.1, d=0.3, s=0.5, r=0.3), 0.1, SR)
+    put(b, tone("triangle", 60, 0.75, SR, 0.25, a=0.05, d=0.2, s=0.6, r=0.3), 0.25, SR)
+    return b
+
+
 SFX: dict[str, Sfx] = {
     "ui_tap": ui_tap,
     "ui_back": ui_back,
@@ -364,6 +389,8 @@ SFX: dict[str, Sfx] = {
     "win": win,
     "lose": lose,
     "draw": draw,
+    "coin": coin,
+    "crt_boot": crt_boot,
 }
 
 
@@ -482,9 +509,41 @@ def game_theme(rng: np.random.Generator) -> Array:
     )
 
 
+def room_ambience(rng: np.random.Generator) -> Array:
+    """The arcade room at night: a soft low hum with faint, distant machine blips. Loops seamlessly.
+
+    Every hum frequency is a whole number of cycles in the loop, and the tail of the render
+    (blips that ring past the end, filtered noise) is folded back onto the start.
+    """
+    sr = MUSIC_SR
+    length = 10.0
+    tail = 1.0
+    n = int(round((length + tail) * sr))
+    t = np.arange(n) / sr
+    # 0.1 Hz steps: each of these completes a whole number of cycles in 10 seconds.
+    hum = 0.5 * np.sin(TWO_PI * 55 * t) + 0.25 * np.sin(TWO_PI * 110.0 * t) + 0.08 * np.sin(TWO_PI * 165.0 * t)
+    hum *= 0.85 + 0.15 * np.sin(TWO_PI * 0.2 * t)
+    air = 0.6 * lowpass(noise(rng, length + tail, sr), 40)
+    buf = 0.5 * hum + air * (0.6 + 0.4 * np.sin(TWO_PI * 0.1 * t))
+    # Distant blips: quiet little arcade notes from other machines down the room.
+    scale = [76, 79, 83, 86, 88, 91]
+    for at in (1.3, 2.9, 3.4, 5.6, 7.1, 8.2, 9.0):
+        note = scale[int(rng.integers(0, len(scale)))]
+        blip_len = float(rng.choice([0.05, 0.09]))
+        b = blip("square", midi(note), blip_len, 0.05, sr=sr, duty=0.25)
+        put(buf, lowpass(b, 3), at, sr)
+        put(buf, 0.6 * lowpass(b, 3), at + 0.14, sr)  # a faint echo
+    m = int(round(length * sr))
+    loop = buf[:m].copy()
+    over = buf[m:]
+    loop[: len(over)] += over
+    return loop * (0.55 / float(np.max(np.abs(loop))))
+
+
 MUSIC: dict[str, Callable[[np.random.Generator], Array]] = {
     "music_menu": menu_theme,
     "music_game": game_theme,
+    "room_ambience": room_ambience,
 }
 
 

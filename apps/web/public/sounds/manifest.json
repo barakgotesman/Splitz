@@ -169,6 +169,20 @@
       "durationMs": 1200
     },
     {
+      "id": "coin",
+      "file": "coin.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 750
+    },
+    {
+      "id": "crt_boot",
+      "file": "crt_boot.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 1000
+    },
+    {
       "id": "music_menu",
       "file": "music_menu.wav",
       "kind": "music",
@@ -181,6 +195,13 @@
       "kind": "music",
       "loop": true,
       "durationMs": 34286
+    },
+    {
+      "id": "room_ambience",
+      "file": "room_ambience.wav",
+      "kind": "music",
+      "loop": true,
+      "durationMs": 10000
     }
   ]
 }
