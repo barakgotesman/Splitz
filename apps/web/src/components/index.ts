@@ -6,3 +6,6 @@ export * from './SoundToggle';
 export * from './MarqueeHeader';
 export * from './PixelBlob';
 export * from './BlobIcon';
+export * from './CountUp';
+export * from './SlideIn';
+export * from './IdleBob';
