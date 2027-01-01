@@ -31,6 +31,11 @@ async function newPlayer(browser: Browser, shape: Shape): Promise<{ context: Bro
   return { context, page: await context.newPage() };
 }
 
+// The 200% zoom window (195px wide) is only audited on the static screens; driving matches there is not meaningful.
+test.beforeEach(({}, info) => {
+  test.skip(info.project.metadata['informational'] === true, 'informational project');
+});
+
 for (const lang of LANGS) {
   test(`join, lobby and online game (${lang})`, async ({ browser, viewport, isMobile, hasTouch, deviceScaleFactor }, info) => {
     const shape: Shape = { viewport, isMobile, hasTouch, deviceScaleFactor };

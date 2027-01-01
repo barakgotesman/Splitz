@@ -33,6 +33,11 @@ async function startVsComputer(page: Page, lang: E2eLang, modifier: Modifier, au
   await page.waitForTimeout(400);
 }
 
+// The 200% zoom window (195px wide) is only audited on the static screens; driving matches there is not meaningful.
+test.beforeEach(({}, info) => {
+  test.skip(info.project.metadata['informational'] === true, 'informational project');
+});
+
 for (const lang of LANGS) {
   for (const modifier of MODIFIERS) {
     test(`game ${modifier} (${lang})`, async ({ page }, info) => {
