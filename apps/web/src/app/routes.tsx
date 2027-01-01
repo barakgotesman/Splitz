@@ -3,6 +3,7 @@ import { ComingSoon } from '../features/ComingSoon';
 import { GameScreen } from '../features/game';
 import { HomeScreen } from '../features/home';
 import { HowToPlayScreen } from '../features/how-to-play';
+import { JoinRoomScreen } from '../features/join';
 import { SetupCpuScreen } from '../features/setup';
 
 /**
@@ -18,8 +19,8 @@ export function AppRoutes() {
       <Route path="/setup/2p" element={<ComingSoon />} />
       <Route path="/game" element={<GameScreen />} />
       <Route path="/result" element={<ComingSoon />} />
-      <Route path="/join" element={<ComingSoon />} />
-      <Route path="/room/:code" element={<ComingSoon />} />
+      <Route path="/join" element={<JoinRoomScreen />} />
+      <Route path="/room/:code" element={<JoinRoomScreen />} />
       <Route path="/lobby" element={<ComingSoon />} />
       <Route path="/scoreboard" element={<ComingSoon />} />
       <Route path="*" element={<ComingSoon />} />
