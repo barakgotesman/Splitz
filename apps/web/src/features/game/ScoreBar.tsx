@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import type { Player } from '@splitz/shared';
-import { BlobIcon } from '../../components';
+import { BlobIcon, CountUp } from '../../components';
 import { useI18n } from '../../i18n';
+import { usePop } from '../../motion';
 import type { BlobId } from '../../storage';
 import type { SeatLabels } from './labels';
 import type { Scores } from './viewModel';
@@ -50,8 +52,12 @@ function ScoreCard({
 }) {
   const { t } = useI18n();
   const title = labels.typed ? <bdi>{labels.title}</bdi> : labels.title;
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  // A brief pulse when the card becomes the active one (the turn changed to this player).
+  usePop(cardRef, active, { when: Boolean, scale: 1.04 });
   return (
     <div
+      ref={cardRef}
       data-testid={`score-${seat}`}
       data-active={active}
       className={`p-gutter-sm border-2 border-outline rounded-md flex items-center justify-between gap-gutter-xs min-w-0 ${
@@ -67,12 +73,18 @@ function ScoreCard({
           <span className="font-title text-title-md leading-tight [overflow-wrap:anywhere]">{title}</span>
         </div>
       </div>
-      <span
-        className="font-mono text-mono-lg tabular-nums"
-        aria-label={t('game.score.aria', { name: labels.title, n: score ?? t('game.score.hidden') })}
-      >
-        {score ?? '?'}
-      </span>
+      {score === null ? (
+        <span className="font-mono text-mono-lg tabular-nums" aria-label={t('game.score.aria', { name: labels.title, n: t('game.score.hidden') })}>
+          ?
+        </span>
+      ) : (
+        <CountUp
+          value={score}
+          bump
+          className="font-mono text-mono-lg tabular-nums"
+          aria-label={t('game.score.aria', { name: labels.title, n: score })}
+        />
+      )}
     </div>
   );
 }

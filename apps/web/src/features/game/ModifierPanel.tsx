@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import { FLOOR_CONFIG } from '@splitz/shared';
 import type { Card, Player } from '@splitz/shared';
 import { Icon, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
+import { usePop } from '../../motion';
 import { CardTray } from './CardTray';
 import type { GameController } from './useGameController';
 import { floorTurnsLeft } from './viewModel';
@@ -20,6 +22,43 @@ export interface ModifierPanelProps {
 }
 
 /**
+ * The Secret Moves controls: Lock in and Cancel. The Lock-in button pulses the moment the choice is
+ * locked, so the press feels registered even before the hidden move is revealed.
+ * @param props - Component props.
+ * @param props.controller - The game controller.
+ * @param props.locked - Whether this player has already locked a choice.
+ * @returns The controls element.
+ */
+function LockInBar({ controller, locked }: { controller: ModifierPanelController; locked: boolean }) {
+  const { t } = useI18n();
+  const { canAct, interaction } = controller;
+  const lockRef = useRef<HTMLButtonElement | null>(null);
+  usePop(lockRef, locked, { when: Boolean, scale: 1.08 });
+  return (
+    <div className="grid grid-cols-[1fr_auto] gap-gutter-sm">
+      <button
+        ref={lockRef}
+        type="button"
+        disabled={!canAct || !interaction.choice}
+        onClick={controller.lockIn}
+        className={buttonClasses('primary', 'min-h-[52px]')}
+      >
+        <Icon name="lock" className="text-title-md" />
+        <span>{locked ? t('game.secret.locked') : t('game.secret.lockIn')}</span>
+      </button>
+      <button
+        type="button"
+        disabled={!canAct || (!interaction.choice && !interaction.selected)}
+        onClick={controller.cancel}
+        className={buttonClasses('surface', 'min-h-[52px]')}
+      >
+        {t('game.cancel')}
+      </button>
+    </div>
+  );
+}
+
+/**
  * The modifier-specific area above the controls: the card tray for Power Cards, the countdown for
  * Shifting Floor, the lock-in bar for Secret Moves and a hint for Fog.
  * @param props - Component props.
@@ -29,7 +68,7 @@ export interface ModifierPanelProps {
  */
 export function ModifierPanel({ controller, opponentName }: ModifierPanelProps) {
   const { t } = useI18n();
-  const { match, view, viewer, interaction, canAct } = controller;
+  const { match, view, viewer, interaction } = controller;
 
   if (match.modifier === 'power-cards' && view.modifier === 'power-cards') {
     const held = view.state.cards[viewer];
@@ -84,28 +123,7 @@ export function ModifierPanel({ controller, opponentName }: ModifierPanelProps) 
   }
 
   if (match.modifier === 'secret-moves') {
-    const mine = match.state.pending[viewer] !== null;
-    return (
-      <div className="grid grid-cols-[1fr_auto] gap-gutter-sm">
-        <button
-          type="button"
-          disabled={!canAct || !interaction.choice}
-          onClick={controller.lockIn}
-          className={buttonClasses('primary', 'min-h-[52px]')}
-        >
-          <Icon name="lock" className="text-title-md" />
-          <span>{mine ? t('game.secret.locked') : t('game.secret.lockIn')}</span>
-        </button>
-        <button
-          type="button"
-          disabled={!canAct || (!interaction.choice && !interaction.selected)}
-          onClick={controller.cancel}
-          className={buttonClasses('surface', 'min-h-[52px]')}
-        >
-          {t('game.cancel')}
-        </button>
-      </div>
-    );
+    return <LockInBar controller={controller} locked={match.state.pending[viewer] !== null} />;
   }
 
   const regular = match.modifier === 'none';
