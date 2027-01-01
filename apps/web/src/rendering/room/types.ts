@@ -1,11 +1,11 @@
 /** A point or direction in room space: x right, y up, z towards the viewer. */
 export type Vec3 = readonly [number, number, number];
 
-/** The machines in the room that a tap can land on. */
-export type MachineId = 'hero' | 'twoStick' | 'hiScore' | 'claw';
+/** The machines in the room that a tap can land on. Each one is a menu destination. */
+export type MachineId = 'hero' | 'twoStick' | 'online' | 'hiScore' | 'kiosk';
 
-/** Every machine id, hero first. */
-export const MACHINE_IDS: readonly MachineId[] = ['hero', 'twoStick', 'hiScore', 'claw'];
+/** Every machine id, in menu order: hero, two-stick, online, scoreboard, help kiosk. */
+export const MACHINE_IDS: readonly MachineId[] = ['hero', 'twoStick', 'online', 'hiScore', 'kiosk'];
 
 /** A camera placement. The renderer applies it as is; it never decides where the camera should be. */
 export interface CameraPose {
@@ -35,13 +35,13 @@ export interface ScreenTarget {
 
 /** Every piece of text drawn inside the room. It comes from locale keys; the renderer has no strings. */
 export interface RoomLabels {
-  /** Text on the hero marquee. */
+  /** The product name, shown on the hero cabinet. */
   readonly marquee: string;
-  /** Title of the high-score machine. */
-  readonly signHiScore: string;
-  /** Attract-mode line on the hero screen. */
+  /** The destination name of each machine, drawn on its marquee and its attract screen. */
+  readonly machines: Readonly<Record<MachineId, string>>;
+  /** Attract-mode line under the name on the hero screen. */
   readonly attract: string;
-  /** Boot line on the hero screen. */
+  /** Boot line on a machine screen. */
   readonly insertCoin: string;
   /** Word above the loading bar. */
   readonly loading: string;
@@ -54,7 +54,9 @@ export type ScreenContent =
   | { readonly kind: 'attract' }
   | { readonly kind: 'insertCoin' }
   | { readonly kind: 'loading'; readonly progress: number }
-  | { readonly kind: 'ready' };
+  | { readonly kind: 'ready' }
+  /** The screen switching off: the picture collapses to a line and a dot. `progress` runs 0 to 1. */
+  | { readonly kind: 'powerOff'; readonly progress: number };
 
 /** One intersection of a tap ray, reduced to what picking needs. */
 export interface PickHit {
@@ -74,16 +76,24 @@ export interface RoomRendererOptions {
   readonly labels: RoomLabels;
   /** Called with the machine a tap landed on. */
   readonly onPick: (machine: MachineId) => void;
+  /** Called when the pointer moves over a machine (or away from all of them, with null). Mouse only. */
+  readonly onHover: (machine: MachineId | null) => void;
   /** Called whenever the drawing size changes, with width / height. */
   readonly onAspect: (aspect: number) => void;
+  /** Called while a finger or mouse drags on the room: horizontal movement in CSS pixels, and the canvas width. */
+  readonly onDrag: (dxPx: number, widthPx: number) => void;
+  /** Called when the drag ends, with the horizontal release speed in CSS pixels per millisecond. */
+  readonly onDragEnd: (velocityPxPerMs: number) => void;
 }
 
 /** What a room renderer offers its React wrapper. */
 export interface RoomRenderer {
   /** Puts the camera at a pose. `sway` (0 to 1) scales the idle drift added on top. */
   readonly setPose: (pose: CameraPose, sway: number) => void;
-  /** Changes what the hero screen shows. */
-  readonly setScreen: (content: ScreenContent) => void;
+  /** Changes what one machine's screen shows. */
+  readonly setScreen: (machine: MachineId, content: ScreenContent) => void;
+  /** Marks the machine that is focused, hovered or selected, so it lights up more. Null clears it. */
+  readonly setFocus: (machine: MachineId | null) => void;
   /** Replaces the strings and text direction, redrawing every sign. */
   readonly setLabels: (labels: RoomLabels, dir: 'ltr' | 'rtl') => void;
   /** Pauses or resumes drawing (paused while the DOM covers the canvas). */

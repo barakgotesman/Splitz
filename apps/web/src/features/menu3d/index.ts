@@ -1,1 +1,2 @@
-export * from './RoomScreen';
+export * from './RoomLayout';
+export * from './paths';

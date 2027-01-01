@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL_FLOW, flowReducer } from './flow';
+import { MACHINE_IDS } from '../../rendering/room';
+import { INITIAL_FLOW, flowReducer, initialFlow } from './flow';
 import type { FlowEvent, FlowState } from './flow';
 
 /**
@@ -28,9 +29,9 @@ describe('flowReducer', () => {
     expect(run([{ type: 'bootDone' }], booting).phase).toBe('ui');
   });
 
-  it('ignores taps on the other machines', () => {
-    for (const machine of ['twoStick', 'hiScore', 'claw'] as const) {
-      expect(run([{ type: 'tap', machine, reducedMotion: false }])).toBe(INITIAL_FLOW);
+  it('any of the five machines starts the flow', () => {
+    for (const machine of MACHINE_IDS) {
+      expect(run([{ type: 'tap', machine, reducedMotion: false }])).toEqual({ phase: 'flying', machine, fastBoot: false });
     }
   });
 
@@ -70,14 +71,45 @@ describe('flowReducer', () => {
     expect(flowReducer(ui, { type: 'skip' })).toBe(ui);
   });
 
-  it('back returns to idle from every phase and resets the flags', () => {
+  it('back cancels the flight and the boot, but not an open screen', () => {
     const flying = run([TAP]);
     const booting = run([{ type: 'flightDone' }], flying);
     const ui = run([{ type: 'bootDone' }], booting);
-    for (const state of [flying, booting, ui, run([{ type: 'skip' }], flying)]) {
+    for (const state of [flying, booting, run([{ type: 'skip' }], flying)]) {
       expect(flowReducer(state, { type: 'back' })).toBe(INITIAL_FLOW);
     }
+    expect(flowReducer(ui, { type: 'back' })).toBe(ui);
     expect(flowReducer(INITIAL_FLOW, { type: 'back' })).toBe(INITIAL_FLOW);
+  });
+
+  it('plays the way back: ui -> returning -> idle, keeping the machine until it is done', () => {
+    const ui = run([{ type: 'tap', machine: 'online', reducedMotion: false }, { type: 'flightDone' }, { type: 'bootDone' }]);
+    const returning = flowReducer(ui, { type: 'routeLeft', reducedMotion: false });
+    expect(returning).toEqual({ phase: 'returning', machine: 'online', fastBoot: false });
+    expect(flowReducer(returning, { type: 'returnDone' })).toBe(INITIAL_FLOW);
+  });
+
+  it('cuts the way back with reduced motion, and skip ends it', () => {
+    const ui = run([TAP, { type: 'flightDone' }, { type: 'bootDone' }]);
+    expect(flowReducer(ui, { type: 'routeLeft', reducedMotion: true })).toBe(INITIAL_FLOW);
+    const returning = flowReducer(ui, { type: 'routeLeft', reducedMotion: false });
+    expect(flowReducer(returning, { type: 'skip' })).toBe(INITIAL_FLOW);
+  });
+
+  it('starts on the way back when the player returns from a machine', () => {
+    expect(initialFlow('hiScore', false)).toEqual({ phase: 'returning', machine: 'hiScore', fastBoot: false });
+    expect(initialFlow('hiScore', true)).toBe(INITIAL_FLOW);
+    expect(initialFlow(null, false)).toBe(INITIAL_FLOW);
+  });
+
+  it('shows a screen without a flight when the route moves there while idle', () => {
+    expect(flowReducer(INITIAL_FLOW, { type: 'routeEntered', machine: 'kiosk' }).phase).toBe('ui');
+    expect(flowReducer(run([TAP]), { type: 'routeEntered', machine: 'kiosk' }).phase).toBe('flying');
+  });
+
+  it('ignores return events outside their phase', () => {
+    expect(flowReducer(INITIAL_FLOW, { type: 'routeLeft', reducedMotion: false })).toBe(INITIAL_FLOW);
+    expect(flowReducer(INITIAL_FLOW, { type: 'returnDone' })).toBe(INITIAL_FLOW);
   });
 
   it('can play again after coming back', () => {
