@@ -1,4 +1,4 @@
-import { BOARD_IDS, EMOTE_IDS, MODIFIER_IDS, ROOM_CONFIG, createMatch, generateRoomCode, matchOutcome, parsePlayerName, parseRoomCode, pickRandom, play, viewFor } from '@splitz/shared';
+import { BOARD_IDS, EMOTE_IDS, MODIFIER_IDS, ROOM_CONFIG, SPECIAL_MODIFIER_IDS, createMatch, generateRoomCode, matchOutcome, parsePlayerName, parseRoomCode, pickRandom, play, viewFor } from '@splitz/shared';
 import type {
   Action,
   EmoteId,
@@ -181,7 +181,7 @@ export class RoomService {
     if (room.seats.length < 2) throw new RoomError('need_two_players');
     const board = room.settings.board === 'random' ? pickRandom(BOARD_IDS, this.deps.rng) : room.settings.board;
     const modifier =
-      room.settings.modifier === 'random' ? pickRandom(MODIFIER_IDS, this.deps.rng) : room.settings.modifier;
+      room.settings.modifier === 'random' ? pickRandom(SPECIAL_MODIFIER_IDS, this.deps.rng) : room.settings.modifier;
     room.match = createMatch(modifier, board);
     room.phase = 'playing';
     room.result = null;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BOARD_IDS } from '../boards';
 import { createRng } from '../rng';
 import { indexOf } from '../rules';
-import { actingPlayers, aiTurn, createMatch, legalMoves, MODIFIER_IDS, matchOutcome, play, viewFor } from './match';
+import { actingPlayers, aiTurn, createMatch, legalMoves, MODIFIER_IDS, SPECIAL_MODIFIER_IDS, matchOutcome, play, viewFor } from './match';
 import type { Match, ModifierId } from './match';
 import type { Move, Player } from '../types';
 
@@ -116,5 +116,18 @@ describe('views never leak hidden information', () => {
     if (view.modifier !== 'fog') throw new Error('wrong view');
     expect(view.view.board[indexOf({ row: 6, col: 0 })]).toBe('hidden');
     expect(view.view.board[indexOf({ row: 0, col: 6 })]).toBe('hidden');
+  });
+});
+
+describe('regular game (no special rule)', () => {
+  it('plays like the base rules and random never picks it', () => {
+    expect(MODIFIER_IDS[0]).toBe('none');
+    expect(SPECIAL_MODIFIER_IDS).not.toContain('none');
+    expect(SPECIAL_MODIFIER_IDS).toHaveLength(4);
+    const match = createMatch('none', 'open-floor');
+    const view = viewFor(match, 'p2');
+    expect(view.modifier).toBe('none');
+    expect(actingPlayers(match)).toEqual(['p1']);
+    expect(legalMoves(match, 'p2')).toEqual([]);
   });
 });

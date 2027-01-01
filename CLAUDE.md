@@ -10,7 +10,7 @@ The visual design lives in Google Stitch (see **Design** below). Experience, mot
   - 1 player vs computer (Easy, Medium, Hard)
   - 2 players on the same device
   - Online multiplayer with a room code or invite URL
-- Every match has exactly **one modifier**, picked in setup or at random (default: random).
+- Every match has at most **one modifier** (special rule). Setup offers the four special rules, **Regular game** (no special rule, id `none`) and **Random** (default). Random picks only among the four special rules, never the regular game.
 
 ## Languages
 

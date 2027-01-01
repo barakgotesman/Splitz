@@ -26,7 +26,7 @@ describe('client payload validation', () => {
     expect(parseClientPayload('room:create', { name: 'Dana', admin: true })).toBeNull();
     expect(parseClientPayload('room:create', null)).toBeNull();
     expect(parseClientPayload('room:settings', { board: 'lava', modifier: 'fog' })).toBeNull();
-    expect(parseClientPayload('room:settings', { board: 'gates', modifier: 'none' })).toBeNull();
+    expect(parseClientPayload('room:settings', { board: 'gates', modifier: 'lava' })).toBeNull();
     expect(parseClientPayload('emote:send', { emote: 'free text here' })).toBeNull();
     expect(parseClientPayload('room:resume', { token: '' })).toBeNull();
     expect(

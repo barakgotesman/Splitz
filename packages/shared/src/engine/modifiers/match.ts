@@ -16,14 +16,18 @@ import { applyFloorMove, createFloorState } from './shiftingFloor';
 import type { ShiftingFloorState } from './shiftingFloor';
 import { createInitialState } from '../rules';
 
-/** The four modifiers. Every match has exactly one. */
-export type ModifierId = 'secret-moves' | 'shifting-floor' | 'power-cards' | 'fog';
+/** The match's rule set: one of the four special rules, or `none` for the regular game. */
+export type ModifierId = 'none' | 'secret-moves' | 'shifting-floor' | 'power-cards' | 'fog';
 
-/** All modifiers, in the order setup should offer them. */
-export const MODIFIER_IDS: readonly ModifierId[] = ['secret-moves', 'shifting-floor', 'power-cards', 'fog'];
+/** Every choice setup offers, in display order. `none` is the regular game with no special rule. */
+export const MODIFIER_IDS: readonly ModifierId[] = ['none', 'secret-moves', 'shifting-floor', 'power-cards', 'fog'];
+
+/** The four special rules. "Random" picks only from these, never the regular game. */
+export const SPECIAL_MODIFIER_IDS: readonly ModifierId[] = MODIFIER_IDS.filter((id) => id !== 'none');
 
 /** A running match of any modifier. Immutable; every function returns a new one. */
 export type Match =
+  | { readonly modifier: 'none'; readonly state: GameState }
   | { readonly modifier: 'secret-moves'; readonly state: SecretMovesState }
   | { readonly modifier: 'shifting-floor'; readonly state: ShiftingFloorState }
   | { readonly modifier: 'power-cards'; readonly state: PowerCardsState }
@@ -56,6 +60,7 @@ export interface SecretMovesView {
  */
 export type MatchView =
   | SecretMovesView
+  | { readonly modifier: 'none'; readonly viewer: Player; readonly state: GameState }
   | { readonly modifier: 'shifting-floor'; readonly viewer: Player; readonly state: ShiftingFloorState }
   | { readonly modifier: 'power-cards'; readonly viewer: Player; readonly state: PowerCardsState }
   | { readonly modifier: 'fog'; readonly viewer: Player; readonly view: FogView };
@@ -74,6 +79,7 @@ export function createMatch(modifier: ModifierId, boardId: BoardId): Match {
       return { modifier, state: createFloorState(boardId) };
     case 'power-cards':
       return { modifier, state: createPowerState(boardId) };
+    case 'none':
     case 'fog':
       return { modifier, state: createInitialState(boardId) };
   }
@@ -87,6 +93,7 @@ export function createMatch(modifier: ModifierId, boardId: BoardId): Match {
 export function matchOutcome(match: Match): Outcome | null {
   switch (match.modifier) {
     case 'secret-moves':
+    case 'none':
     case 'fog':
       return match.state.outcome;
     case 'shifting-floor':
@@ -106,7 +113,7 @@ export function actingPlayers(match: Match): Player[] {
   if (match.modifier === 'secret-moves') {
     return (['p1', 'p2'] as const).filter((p) => match.state.pending[p] === null);
   }
-  return [match.modifier === 'fog' ? match.state.current : match.state.game.current];
+  return [match.modifier === 'fog' || match.modifier === 'none' ? match.state.current : match.state.game.current];
 }
 
 /**
@@ -124,6 +131,7 @@ export function legalMoves(match: Match, player: Player): Move[] {
       return getLegalMoves(match.state.game);
     case 'power-cards':
       return getPowerLegalMoves(match.state);
+    case 'none':
     case 'fog':
       return getLegalMoves(match.state);
   }
@@ -150,6 +158,7 @@ export function play(match: Match, player: Player, action: Action, rng: Rng): Ma
       if (action.type !== 'move') throw new Error('Only moves in this modifier');
       return { modifier: match.modifier, state: applyFloorMove(match.state, action.move, rng) };
     }
+    case 'none':
     case 'fog': {
       if (action.type !== 'move') throw new Error('Only moves in this modifier');
       return { modifier: match.modifier, state: applyMove(match.state, action.move) };
@@ -186,6 +195,8 @@ export function viewFor(match: Match, viewer: Player): MatchView {
         outcome: state.outcome,
       };
     }
+    case 'none':
+      return { modifier: match.modifier, viewer, state: match.state };
     case 'fog':
       return { modifier: match.modifier, viewer, view: fogView(match.state, viewer) };
     case 'shifting-floor':
@@ -224,6 +235,8 @@ export function aiTurn(
     }
     case 'fog':
       return { type: 'move', move: chooseFogMove(fogView(match.state, player), difficulty, rng, now) };
+    case 'none':
+      return { type: 'move', move: chooseMove(match.state, difficulty, rng, now) };
     case 'shifting-floor':
       // The search does not look ahead to future floor shifts; it plays the current position.
       return { type: 'move', move: chooseMove(match.state.game, difficulty, rng, now) };

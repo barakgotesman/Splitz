@@ -131,6 +131,21 @@ describe('match', () => {
     expectError(() => rooms.updateSettings(host, { board: 'gates', modifier: 'fog' }), 'wrong_phase');
   });
 
+  it('can start a regular game with no special rule', () => {
+    const { rooms, host } = twoPlayers();
+    rooms.updateSettings(host, { board: 'gates', modifier: 'none' });
+    rooms.start(host);
+    expect(rooms.snapshot(host).view?.modifier).toBe('none');
+  });
+
+  it('random settings never pick the regular game', () => {
+    for (let i = 0; i < 25; i++) {
+      const { rooms, host } = twoPlayers();
+      rooms.start(host);
+      expect(rooms.snapshot(host).view?.modifier).not.toBe('none');
+    }
+  });
+
   it('random settings pick a real board and modifier', () => {
     const { rooms, host } = twoPlayers();
     rooms.start(host);
