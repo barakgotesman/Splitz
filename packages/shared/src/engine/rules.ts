@@ -210,6 +210,25 @@ export function resolveTurn(
 }
 
 /**
+ * Applies a move to the board only: places the piece, vacates the origin on a jump and
+ * converts neighbours. Turn order and match end are not handled, so modifiers can change
+ * the board before {@link resolveTurn} runs.
+ * @param state - Match state; not mutated.
+ * @param move - Move to play.
+ * @returns The new board and the kind of move played.
+ * @throws If the match is over or the move is not legal.
+ */
+export function boardAfterMove(state: GameState, move: Move): { board: Cell[]; kind: MoveKind } {
+  if (state.outcome) throw new Error('Match is over');
+  if (!isLegalMoveOn(state.board, state.current, move)) throw new Error('Illegal move');
+  const kind = moveKind(move);
+  const placed = [...state.board];
+  placed[indexOf(move.to)] = state.current;
+  if (kind === 'jump') placed[indexOf(move.from)] = 'empty';
+  return { board: convertNeighbors(placed, move.to, state.current), kind };
+}
+
+/**
  * Plays a move for the current player.
  * @param state - Match state; not mutated.
  * @param move - Move to play.
@@ -217,13 +236,6 @@ export function resolveTurn(
  * @throws If the match is over or the move is not legal.
  */
 export function applyMove(state: GameState, move: Move): GameState {
-  if (state.outcome) throw new Error('Match is over');
-  if (!isLegalMoveOn(state.board, state.current, move)) throw new Error('Illegal move');
-
-  const kind = moveKind(move);
-  const placed = [...state.board];
-  placed[indexOf(move.to)] = state.current;
-  if (kind === 'jump') placed[indexOf(move.from)] = 'empty';
-  const board = convertNeighbors(placed, move.to, state.current);
+  const { board, kind } = boardAfterMove(state, move);
   return resolveTurn(board, state.current, state.turn + 1, kind === 'split' ? 0 : state.movesSinceSplit + 1);
 }

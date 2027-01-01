@@ -17,3 +17,11 @@ export const AI_CONFIG = {
   /** Score magnitude for a won or lost match; above any piece difference. */
   winScore: 1000,
 } as const;
+
+/** Shifting Floor tunables. */
+export const FLOOR_CONFIG = {
+  /** A wall closes and one opens every this many moves. */
+  interval: 6,
+  /** Squares are marked this many moves before they change (one move by each player). */
+  warningMoves: 2,
+} as const;
