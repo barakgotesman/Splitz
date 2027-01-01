@@ -4,6 +4,7 @@ import { GameScreen } from '../features/game';
 import { HomeScreen } from '../features/home';
 import { HowToPlayScreen } from '../features/how-to-play';
 import { ResultScreen } from '../features/result';
+import { ScoreboardScreen } from '../features/scoreboard';
 import { SetupCpuScreen } from '../features/setup';
 
 /**
@@ -22,7 +23,7 @@ export function AppRoutes() {
       <Route path="/join" element={<ComingSoon />} />
       <Route path="/room/:code" element={<ComingSoon />} />
       <Route path="/lobby" element={<ComingSoon />} />
-      <Route path="/scoreboard" element={<ComingSoon />} />
+      <Route path="/scoreboard" element={<ScoreboardScreen />} />
       <Route path="*" element={<ComingSoon />} />
     </Routes>
   );
