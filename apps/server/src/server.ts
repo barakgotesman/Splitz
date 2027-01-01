@@ -51,8 +51,11 @@ export async function startServer(env: Env, deps: RoomDeps = productionDeps()): 
     });
   });
 
-  // Same origin as the web app, so no CORS configuration is needed.
-  const io = new Server<ClientToServerEvents, ServerToClientEvents>(http, { serveClient: false });
+  // When the web app lives on another host (Vercel), only those origins may open the socket.
+  const io = new Server<ClientToServerEvents, ServerToClientEvents>(http, {
+    serveClient: false,
+    ...(env.webOrigins.length > 0 ? { cors: { origin: [...env.webOrigins] } } : {}),
+  });
   const rooms = new RoomService(deps);
   const { tick } = attachSocketHandlers(io, rooms);
   const timer = setInterval(tick, TICK_MS);

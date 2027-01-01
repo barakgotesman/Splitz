@@ -168,14 +168,21 @@ A unit test checks symmetry and that every open square is reachable.
 - Validate every incoming event with Zod. Names are rendered as text only.
 - Rooms live in memory: no database, one instance. A restart ends open rooms. Idle rooms expire after 30 minutes.
 
-## Deployment (Railway)
+## Deployment (Vercel + Railway)
 
-One service: the Node server serves the built web app and the Socket.IO endpoint, so there is one URL and no CORS setup. Reads `PORT`; exposes `/health`. Keep `.env.example` current.
+Two hosts, because Vercel cannot keep a Socket.IO server open:
+
+- **Vercel** hosts the built web app (`apps/web`), connected to the GitHub repo `barakgotesman/Splitz`. Config in `vercel.json`. The web app reads the server address from `VITE_SERVER_URL`; when it is not set the app uses its own origin (local dev, or the Node server serving the build).
+- **Railway** runs the Node server (Socket.IO, `/health`) as a **new service for this game** in the existing project **"barak-games"**. Config in `railway.json`. It reads `PORT` and `WEB_ORIGIN` (the Vercel URL, comma-separated for more than one); only those origins may open the socket. The server can still serve the built web app itself (`WEB_DIST`), which is how a single-host setup works.
+- Keep `.env.example` current.
+
+Railway rules:
 
 - Use the existing Railway project **"barak-games"**. Do not create a new project.
-- Create a **new service for this game** inside that project. Do not touch, redeploy or change the other services there.
+- Create a **new service for this game** inside it. Do not touch, redeploy or change the other services there (for example `barak-games-loco-hatch-api`).
 - If the project is not found or Railway is not connected, stop and ask. Do not create a replacement project.
-- Creating or changing Railway resources and setting variables is outward-facing: confirm with Barak before the first deploy.
+
+Creating or changing Vercel or Railway resources and setting variables is outward-facing: confirm with Barak first unless he has just asked for it.
 
 ## Sounds
 

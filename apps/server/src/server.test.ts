@@ -24,7 +24,7 @@ beforeEach(async () => {
   await writeFile(join(webDist, 'assets', 'app.js'), 'console.log(1)');
   let counter = 0;
   app = await startServer(
-    { port: 0, webDist },
+    { port: 0, webDist, webOrigins: ['https://splitz.vercel.app'] },
     { now: Date.now, rng: createRng(5), newToken: () => `token-${++counter}` },
   );
 });
@@ -110,6 +110,16 @@ describe('http', () => {
   });
 });
 
+describe('cors', () => {
+  it('lets only the configured web origin open the socket from a browser', async () => {
+    const url = `http://127.0.0.1:${app.port}/socket.io/?EIO=4&transport=polling`;
+    const allowed = await fetch(url, { headers: { Origin: 'https://splitz.vercel.app' } });
+    expect(allowed.headers.get('access-control-allow-origin')).toBe('https://splitz.vercel.app');
+    const other = await fetch(url, { headers: { Origin: 'https://evil.example' } });
+    expect(other.headers.get('access-control-allow-origin')).toBeNull();
+  });
+});
+
 describe('env', () => {
   it('reads PORT and fails fast on bad values', () => {
     expect(loadEnv({ PORT: '8080' }).port).toBe(8080);
@@ -117,6 +127,13 @@ describe('env', () => {
     expect(() => loadEnv({ PORT: 'abc' })).toThrow();
     expect(() => loadEnv({ PORT: '70000' })).toThrow();
     expect(() => loadEnv({ PORT: '-1' })).toThrow();
+    expect(loadEnv({}).webOrigins).toEqual([]);
+    expect(loadEnv({ WEB_ORIGIN: 'https://a.vercel.app/, http://localhost:5173' }).webOrigins).toEqual([
+      'https://a.vercel.app',
+      'http://localhost:5173',
+    ]);
+    expect(() => loadEnv({ WEB_ORIGIN: 'not a url' })).toThrow();
+    expect(() => loadEnv({ WEB_ORIGIN: 'ftp://example.com' })).toThrow();
   });
 });
 
