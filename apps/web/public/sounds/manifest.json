@@ -169,6 +169,20 @@
       "durationMs": 1200
     },
     {
+      "id": "coin",
+      "file": "coin.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 750
+    },
+    {
+      "id": "crt_boot",
+      "file": "crt_boot.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 1000
+    },
+    {
       "id": "music_menu",
       "file": "music_menu.wav",
       "kind": "music",
@@ -181,6 +195,118 @@
       "kind": "music",
       "loop": true,
       "durationMs": 34286
+    },
+    {
+      "id": "coin_tray",
+      "file": "coin_tray.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 700
+    },
+    {
+      "id": "joystick_rattle",
+      "file": "joystick_rattle.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 500
+    },
+    {
+      "id": "button_mash",
+      "file": "button_mash.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 900
+    },
+    {
+      "id": "pinball_bumper",
+      "file": "pinball_bumper.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 350
+    },
+    {
+      "id": "pinball_flipper",
+      "file": "pinball_flipper.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 200
+    },
+    {
+      "id": "ball_roll",
+      "file": "ball_roll.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 1200
+    },
+    {
+      "id": "claw_whirr",
+      "file": "claw_whirr.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 1400
+    },
+    {
+      "id": "ticket_printer",
+      "file": "ticket_printer.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 1200
+    },
+    {
+      "id": "puck_clack",
+      "file": "puck_clack.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 250
+    },
+    {
+      "id": "prize_chime",
+      "file": "prize_chime.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 900
+    },
+    {
+      "id": "crowd_ooh",
+      "file": "crowd_ooh.wav",
+      "kind": "sfx",
+      "loop": false,
+      "durationMs": 1600
+    },
+    {
+      "id": "room_ambience",
+      "file": "room_ambience.wav",
+      "kind": "music",
+      "loop": true,
+      "durationMs": 16000
+    },
+    {
+      "id": "game_shooter",
+      "file": "game_shooter.wav",
+      "kind": "music",
+      "loop": true,
+      "durationMs": 6857
+    },
+    {
+      "id": "game_platformer",
+      "file": "game_platformer.wav",
+      "kind": "music",
+      "loop": true,
+      "durationMs": 6400
+    },
+    {
+      "id": "game_racer",
+      "file": "game_racer.wav",
+      "kind": "music",
+      "loop": true,
+      "durationMs": 6000
+    },
+    {
+      "id": "game_fighter",
+      "file": "game_fighter.wav",
+      "kind": "music",
+      "loop": true,
+      "durationMs": 8000
     }
   ]
 }
