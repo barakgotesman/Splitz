@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { buttonClasses } from '../../components';
+import { useDialogEntrance } from '../../motion';
 
 /** Props for `ClearDialog`. */
 export interface ClearDialogProps {
@@ -27,6 +28,9 @@ export interface ClearDialogProps {
 export function ClearDialog({ title, body, confirmLabel, cancelLabel, onConfirm, onCancel }: ClearDialogProps) {
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const confirmRef = useRef<HTMLButtonElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useDialogEntrance(backdropRef, panelRef);
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -62,8 +66,9 @@ export function ClearDialog({ title, body, confirmLabel, cancelLabel, onConfirm,
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-inverse-surface/60 px-page-margin" onKeyDown={onKeyDown}>
+    <div ref={backdropRef} className="fixed inset-0 z-40 flex items-center justify-center bg-inverse-surface/60 px-page-margin" onKeyDown={onKeyDown}>
       <div
+        ref={panelRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="clear-title"

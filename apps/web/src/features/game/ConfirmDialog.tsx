@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { buttonClasses } from '../../components';
+import { useDialogEntrance } from '../../motion';
 
 /** Props for `ConfirmDialog`. */
 export interface ConfirmDialogProps {
@@ -24,6 +25,9 @@ export interface ConfirmDialogProps {
  */
 export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, onConfirm, onCancel }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useDialogEntrance(backdropRef, panelRef);
 
   useEffect(() => {
     cancelRef.current?.focus();
@@ -31,12 +35,14 @@ export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, onConfir
 
   return (
     <div
+      ref={backdropRef}
       className="fixed inset-0 z-40 flex items-center justify-center bg-inverse-surface/60 px-page-margin"
       onKeyDown={(event) => {
         if (event.key === 'Escape') onCancel();
       }}
     >
       <div
+        ref={panelRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
