@@ -35,7 +35,7 @@ The visual design lives in Google Stitch (see **Design** below). Experience, mot
 ## Stack
 
 - TypeScript (strict, no `any`), React, React DOM, Vite, Tailwind CSS
-- three.js (plain, no react-three-fiber), orthographic camera, 2D gameplay
+- three.js (plain, no react-three-fiber). The board uses an orthographic camera (2D gameplay). The 3D main menu uses a perspective camera, see **3D main menu**.
 - Server: Node + Socket.IO, deployed on Railway
 - Zod for validation, Vitest for unit tests, Playwright (mobile viewport) for E2E
 - Python 3 for sound generation (dev tool only)
@@ -150,6 +150,21 @@ A unit test checks symmetry and that every open square is reachable.
 4. **Game**
 5. **Lobby**: room code, copy invite link, player list, host settings, Start button (host only).
 6. **Scoreboard**: vs-computer results only.
+
+## 3D main menu
+
+The front door is a dark neon arcade room. The camera flies to the screen of one arcade machine, a boot and loading screen plays on that screen, then the normal DOM UI takes over. It replaces the current Home as the entry; the 2D Home stays as the fallback.
+
+- Everything is built in code (procedural geometry, canvas textures). No downloaded models or images.
+- Perspective camera for the room only. The board and gameplay keep the orthographic camera. `rendering/room/` draws the room and only reports which machine was tapped; it has no rules and no routing.
+- The camera path and the state machine (`idle`, `flying`, `booting`, `ui`) are pure functions in `features/menu3d/` with unit tests.
+- The fly-in ends with the machine's screen filling the viewport, then cross-fades to the real DOM screen. Never draw the UI into a texture: the UI stays DOM (Tailwind, Hebrew RTL, keyboard and screen-reader support).
+- The loading screen must be real: it shows the progress of lazy-loading the route code and the sounds, with a short minimum time.
+- Machines: main SPLITZ cabinet = vs computer, two-stick cabinet = 2 players, cable cabinet = online, high-score machine = scoreboard, help kiosk = how to play. Signs use the locale files; text is drawn with canvas text so Hebrew shapes correctly. The room itself never mirrors.
+- Safety: `prefers-reduced-motion` cuts straight to the screen. No WebGL or a slow device falls back to the 2D Home. A "Skip intro" control is always available. A hidden but real menu list gives keyboard and screen-reader users the same destinations.
+- Pause and free the room (stop the render loop, dispose GPU resources) when entering the Game screen.
+- Performance: low-poly, emissive screens, fake glow with additive sprites instead of post-processing, about 150 draw calls, device pixel ratio capped at 2, render only when something moves.
+- Visual reference: the room concept screen in the Stitch project. Follow it; do not design from memory.
 
 ## Scoreboard
 
