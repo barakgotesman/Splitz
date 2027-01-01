@@ -263,5 +263,8 @@
   "scoreboard.confirm.title": "Clear results?",
   "scoreboard.confirm.body": "This deletes all your saved wins, losses, draws and recent matches. It cannot be undone.",
   "scoreboard.confirm.yes": "CLEAR RESULTS",
-  "scoreboard.confirm.no": "KEEP"
+  "scoreboard.confirm.no": "KEEP",
+  "crt.toggleOn": "CRT screen effect is on. Press to turn off",
+  "crt.toggleOff": "CRT screen effect is off. Press to turn on",
+  "crt.description": "Arcade monitor look: scanlines, glow and a flickering screen"
 }

@@ -3,6 +3,7 @@ import type { Player } from '@splitz/shared';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon, PageFrame, SoundToggle, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
+import { CrtToggle } from '../crt';
 import { useSoundSetting } from '../home/useSoundSetting';
 import { BlobPicker, BoardGrid, ModifierChips, Section } from './ChoiceGroups';
 import { BLOB_KEYS } from './config';
@@ -148,7 +149,10 @@ export function SetupTwoPlayerScreen() {
           <Icon name="arrow_back" className="rtl:scale-x-[-1]" />
         </Link>
         <h1 className="font-headline text-headline-md text-secondary text-center">{t('setup2p.title')}</h1>
-        <SoundToggle soundOn={soundOn} onToggle={toggleSound} />
+        <div className="flex items-center gap-gutter-xs">
+          <CrtToggle />
+          <SoundToggle soundOn={soundOn} onToggle={toggleSound} />
+        </div>
       </header>
 
       <main className="flex flex-col gap-gutter-lg flex-1">

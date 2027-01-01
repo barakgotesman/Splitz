@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon, PageFrame, SoundToggle, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
+import { CrtToggle } from '../crt';
 import { useSoundSetting } from '../home/useSoundSetting';
 import { BlobPicker, BoardGrid, CHOICE_BASE, ModifierChips, Section, UNSELECTED } from './ChoiceGroups';
 import { DIFFICULTIES, DIFFICULTY_KEYS } from './config';
@@ -41,7 +42,10 @@ export function SetupCpuScreen() {
           <Icon name="arrow_back" className="rtl:scale-x-[-1]" />
         </Link>
         <h1 className="font-headline text-headline-md text-tertiary text-center">{t('setup.cpu.title')}</h1>
-        <SoundToggle soundOn={soundOn} onToggle={toggleSound} />
+        <div className="flex items-center gap-gutter-xs">
+          <CrtToggle />
+          <SoundToggle soundOn={soundOn} onToggle={toggleSound} />
+        </div>
       </header>
 
       <main className="flex flex-col gap-gutter-lg flex-1">

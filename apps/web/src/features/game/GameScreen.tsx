@@ -6,6 +6,7 @@ import { Icon, PageFrame, SoundToggle, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
 import { BoardCanvas, GRID } from '../../rendering';
 import { MODIFIER_KEYS } from '../setup';
+import { CrtToggle } from '../crt';
 import { useSoundSetting } from '../home/useSoundSetting';
 import { createWorkerAiEngine } from '../../workers';
 import type { AiEngine } from '../../workers';
@@ -183,6 +184,7 @@ function GamePlay({ game, createEngine }: { game: ResolvedGame; createEngine: ()
             <Icon name="flag" className="text-title-md" />
             <span>{t('game.forfeit')}</span>
           </button>
+          <CrtToggle />
           <SoundToggle soundOn={soundOn} onToggle={toggleSound} />
         </div>
       </footer>

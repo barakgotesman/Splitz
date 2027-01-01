@@ -1,5 +1,6 @@
 import { BrowserRouter } from 'react-router-dom';
 import { RoomProvider } from '../api-client';
+import { CrtOverlay } from '../features/crt';
 import { I18nProvider } from '../i18n';
 import { AppRoutes } from './routes';
 
@@ -14,6 +15,7 @@ export function App() {
         <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>
+        <CrtOverlay />
       </RoomProvider>
     </I18nProvider>
   );
