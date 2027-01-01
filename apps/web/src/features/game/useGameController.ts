@@ -12,6 +12,8 @@ import {
 } from '@splitz/shared';
 import type { Action, Card, Coord, Match, MatchView, Move, Outcome, Player } from '@splitz/shared';
 import type { BoardScene } from '../../rendering';
+import { useAudio } from '../../services/audio';
+import type { SoundPlayer } from '../../services/audio';
 import type { AiEngine } from '../../workers';
 import { GAME_CONFIG } from './config';
 import { diffEvents, pickNotice } from './events';
@@ -19,6 +21,7 @@ import type { GameEvent } from './events';
 import { IDLE, boardOf, resolveTap } from './interaction';
 import type { Interaction } from './interaction';
 import { cpuSeat, handoverRequired, viewerSeat } from './seating';
+import { cardPressCues, outcomeCues, soleHumanSeat, tapCues, transitionCues } from './soundCues';
 import type { ResolvedGame } from './types';
 import { buildScene, scoresOf } from './viewModel';
 import type { Scores } from './viewModel';
@@ -30,6 +33,8 @@ export interface GameControllerOptions {
   readonly engine: AiEngine;
   /** True while something covers the board, such as the modifier reveal: nobody acts. */
   readonly paused: boolean;
+  /** Plays the sound cues; defaults to the app's audio player (silent outside an `AudioProvider`). Tests pass a fake. */
+  readonly audio?: SoundPlayer;
   /** Overrides of the timings in `GAME_CONFIG`, for tests. */
   readonly timings?: Partial<{ thinkMs: number; followUpMs: number; noticeMs: number }>;
 }
@@ -132,10 +137,14 @@ const NO_CARDS: Readonly<Record<Card, boolean>> = { shield: false, block: false,
  * @param options.game - The resolved game.
  * @param options.engine - The AI engine.
  * @param options.paused - Whether play is paused.
+ * @param options.audio - Sound player override for tests.
  * @param options.timings - Timing overrides for tests.
  * @returns The state to show and the actions to call.
  */
-export function useGameController({ game, engine, paused, timings }: GameControllerOptions): GameController {
+export function useGameController({ game, engine, paused, audio, timings }: GameControllerOptions): GameController {
+  const appAudio = useAudio();
+  const sound: SoundPlayer = audio ?? appAudio;
+  const humanSeat = soleHumanSeat({ p1: game.seats.p1.kind === 'human', p2: game.seats.p2.kind === 'human' });
   const [match, setMatch] = useState<Match>(() => createMatch(game.modifier, game.board));
   const matchRef = useRef(match);
   const rngRef = useRef(createRng(game.seed + 1));
@@ -182,6 +191,8 @@ export function useGameController({ game, engine, paused, timings }: GameControl
     }
     matchRef.current = after;
     setMatch(after);
+    // Sounds come from comparing the two matches, so no rule is repeated here.
+    sound.playCues(transitionCues(before, after, humanSeat));
     // A same-device Secret Moves round just resolved: the last player to lock in sees the reveal first.
     const sameDevice = game.seats.p1.kind === 'human' && game.seats.p2.kind === 'human';
     if (
@@ -199,7 +210,15 @@ export function useGameController({ game, engine, paused, timings }: GameControl
       setNotice({ id: noticeIdRef.current, event });
     }
     return true;
-  }, [game.seats]);
+  }, [game.seats, sound, humanSeat]);
+
+  // The match just ended (played out or forfeited): the win, lose or draw jingle, once.
+  const jinglePlayed = useRef(false);
+  useEffect(() => {
+    if (!outcome || jinglePlayed.current) return;
+    jinglePlayed.current = true;
+    sound.playCues(outcomeCues(outcome, humanSeat));
+  }, [outcome, sound, humanSeat]);
 
   // The computer's loop: one engine request per effect run, after a short pause. The effect re-runs
   // when the computer has a new decision (new phase key), which continues a multi-step turn.
@@ -257,9 +276,10 @@ export function useGameController({ game, engine, paused, timings }: GameControl
       if (!canAct) return;
       const result = resolveTap(matchRef.current, viewer, interaction, at);
       setInteraction(result.interaction);
+      sound.playCues(tapCues(interaction, result, at));
       if (result.action) apply(viewer, result.action);
     },
-    [canAct, viewer, interaction, apply],
+    [canAct, viewer, interaction, apply, sound],
   );
 
   const pressCard = useCallback(
@@ -270,9 +290,10 @@ export function useGameController({ game, engine, paused, timings }: GameControl
         apply(viewer, { type: 'card', play: { card: 'double' } });
         return;
       }
+      sound.playCues(cardPressCues(card, interaction.cardMode));
       setInteraction((prev) => (prev.cardMode === card ? IDLE : { selected: null, cardMode: card, choice: null }));
     },
-    [cardsAvailable, viewer, apply],
+    [cardsAvailable, viewer, apply, sound, interaction.cardMode],
   );
 
   const lockIn = useCallback(() => {

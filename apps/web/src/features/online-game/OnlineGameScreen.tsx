@@ -10,6 +10,7 @@ import { describeSquare } from '../game/describe';
 import { noticeMessage, seatLabels } from '../game/labels';
 import { ModifierPanel } from '../game/ModifierPanel';
 import { ModifierReveal } from '../game/ModifierReveal';
+import { useMatchAudio } from '../game/useMatchAudio';
 import { ScoreBar } from '../game/ScoreBar';
 import { useSoundSetting } from '../home/useSoundSetting';
 import { EmoteBar, ReceivedEmotes } from '../lobby/EmoteBar';
@@ -54,6 +55,7 @@ function OnlineMatch({
   const [showEmotes, setShowEmotes] = useState(false);
   const controller = useOnlineController({ snapshot, offline, sendAction: send });
   const emotes = useEmotePanel();
+  useMatchAudio(revealing, snapshot.view.modifier);
   const showResult = useResultReveal(snapshot);
   const { match, viewer, outcome, scene, notice } = controller;
   const opponent = viewer === 'p1' ? 'p2' : 'p1';

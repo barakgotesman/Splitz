@@ -22,6 +22,7 @@ import { ScoreBar } from './ScoreBar';
 import { statusMessage } from './status';
 import type { ResolvedGame } from './types';
 import { useGameController } from './useGameController';
+import { useMatchAudio } from './useMatchAudio';
 
 /** Props for `GameScreen`. */
 export interface GameScreenProps {
@@ -59,6 +60,7 @@ function GamePlay({ game, createEngine }: { game: ResolvedGame; createEngine: ()
   const [revealing, setRevealing] = useState(gameStartsWithReveal(game));
   const [confirm, setConfirm] = useState<Confirm>(null);
   const controller = useGameController({ game, engine, paused: revealing || confirm !== null });
+  useMatchAudio(revealing, game.modifier);
   const { match, viewer, outcome, scene, notice } = controller;
 
   const labels = useMemo(
