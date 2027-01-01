@@ -2,7 +2,7 @@ import tseslint from 'typescript-eslint';
 import jsdoc from 'eslint-plugin-jsdoc';
 
 export default tseslint.config(
-  { ignores: ['.claude/**', '**/dist/**', '**/node_modules/**', 'coverage/**'] },
+  { ignores: ['.claude/**', '**/dist/**', '**/dist-e2e/**', '**/e2e/.results/**', '**/e2e/screenshots/**', '**/node_modules/**', 'coverage/**'] },
   ...tseslint.configs.strict,
   {
     files: ['**/*.{ts,tsx}'],

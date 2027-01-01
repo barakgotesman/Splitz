@@ -54,7 +54,7 @@ export function HomeScreen() {
   }, [t]);
 
   return (
-    <div className="mx-auto w-full max-w-[480px] min-h-screen px-page-margin py-gutter-lg flex flex-col justify-between gap-gutter-md">
+    <div className="pad-safe mx-auto w-full max-w-[480px] min-h-dvh flex flex-col justify-between gap-gutter-md">
       <MarqueeHeader>
         <CrtToggle />
         <SoundToggle soundOn={soundOn} onToggle={toggleSound} />

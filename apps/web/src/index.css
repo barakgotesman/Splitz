@@ -152,3 +152,84 @@ body {
     transparent 3px
   );
 }
+
+/*
+ * Mobile safe areas. The viewport uses viewport-fit=cover, so frames pad themselves away from the
+ * notch, the home indicator and the rounded corners. Unlayered on purpose: it wins over utilities.
+ * `--frame-y` is the vertical page padding a screen asks for (16px by default).
+ */
+.pad-safe {
+  padding-top: max(var(--frame-y, 16px), env(safe-area-inset-top));
+  padding-bottom: max(var(--frame-y, 16px), env(safe-area-inset-bottom));
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+
+/*
+ * The Game frame. Portrait: header, status, board, notice, footer in one column. The board area
+ * takes the leftover height and the board is the largest square inside it (container units), so
+ * the whole screen fits without scrolling whenever the window allows a board of at least 280px.
+ */
+.game-layout {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(280px, 1fr) auto auto;
+  grid-template-areas: 'header' 'status' 'board' 'notice' 'footer';
+  row-gap: 8px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+@media (max-width: 359px) {
+  .game-layout {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+}
+.game-area-header { grid-area: header; }
+.game-area-status { grid-area: status; }
+.game-area-board {
+  grid-area: board;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+.game-area-notice { grid-area: notice; }
+.game-area-footer { grid-area: footer; }
+.game-board-box {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+
+/* A phone on its side (or any short, wide window): the board on the left, the rest in a panel. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .game-layout {
+    max-width: none;
+    height: 100dvh;
+    min-height: 0;
+    grid-template-columns: calc(100dvh - 16px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: 'board header' 'board status' 'board notice' 'board footer';
+    column-gap: 16px;
+    row-gap: 6px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .game-area-notice { align-self: end; }
+}
+
+/* Short portrait phones (iPhone SE class): tighten the gaps so the board keeps its full width. */
+@media (orientation: portrait) and (max-height: 640px) {
+  .game-layout {
+    row-gap: 4px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .game-layout .game-area-header { gap: 4px; }
+  .game-layout .game-area-notice { min-height: 32px; }
+}

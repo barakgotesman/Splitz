@@ -3,7 +3,7 @@ import type { Lang } from '../storage';
 
 const LANGS: readonly Lang[] = ['en', 'he'];
 const BASE =
-  'min-h-[44px] px-gutter-sm font-label text-label-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary';
+  'min-h-[44px] min-w-[44px] px-gutter-sm font-label text-label-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary';
 
 /**
  * EN / Hebrew segmented switch. It stays LTR so the order of the two options never flips.

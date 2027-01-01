@@ -61,10 +61,10 @@ function ScoreCard({
       <div className="flex items-center gap-gutter-xs min-w-0">
         <BlobIcon blob={blob} size={28} />
         <div className="flex flex-col min-w-0">
-          <span className={`font-label text-label-sm truncate ${active ? '' : 'text-on-surface-variant'}`}>
+          <span className={`font-label text-label-sm [overflow-wrap:anywhere] ${active ? '' : 'text-on-surface-variant'}`}>
             {locked ? t('game.score.locked') : active ? `${labels.role} · ${t('game.score.turn')}` : labels.role}
           </span>
-          <span className="font-title text-title-md truncate">{title}</span>
+          <span className="font-title text-title-md leading-tight [overflow-wrap:anywhere]">{title}</span>
         </div>
       </div>
       <span

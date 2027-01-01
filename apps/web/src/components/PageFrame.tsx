@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
  */
 export function PageFrame({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`mx-auto min-h-screen w-full max-w-[480px] px-page-margin py-gutter-lg flex flex-col gap-gutter-md ${className}`}>
+    <div className={`pad-safe mx-auto min-h-dvh w-full max-w-[480px] flex flex-col gap-gutter-md ${className}`}>
       {children}
     </div>
   );
