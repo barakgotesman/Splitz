@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ROOM_CONFIG } from '../../rendering/room/config';
-import { heroScreenTarget } from '../../rendering/room/layout';
+import { heroScreenTarget, machineScreenTarget } from '../../rendering/room/layout';
+import { MACHINE_IDS } from '../../rendering/room/types';
 import { MENU3D_CONFIG } from './config';
-import { easeInOutCubic, flightPose, idlePose, screenExtent, screenFillPose } from './cameraPath';
+import { easeInOutCubic, flightPose, idlePose, screenExtent, screenFillPose, yawPose, yawToMachine } from './cameraPath';
 
 const TARGET = heroScreenTarget();
 /** Portrait phone, desktop landscape, ultrawide and a square window. */
@@ -105,5 +106,49 @@ describe('idlePose', () => {
   it('never stands closer than the configured minimum', () => {
     const heroZ = ROOM_CONFIG.heroPosition[2];
     expect(idlePose(5).position[2] - heroZ).toBeGreaterThanOrEqual(MENU3D_CONFIG.camera.idleMinDistance - 1e-9);
+  });
+});
+
+describe('every machine has its own flight', () => {
+  const VIEWPORTS: readonly (readonly [string, number])[] = [
+    ['390x844', 390 / 844],
+    ['844x390', 844 / 390],
+    ['1440x900', 1440 / 900],
+  ];
+  for (const machine of MACHINE_IDS) {
+    it.each(VIEWPORTS)(`${machine}: the flight ends with the screen covering the viewport (%s)`, (_name, aspect) => {
+      const target = machineScreenTarget(machine);
+      const end = flightPose(target, aspect, 1);
+      const extent = screenExtent(end, target, aspect);
+      expect(extent.maxX - extent.minX).toBeGreaterThanOrEqual(2 - 1e-6);
+      expect(extent.maxY - extent.minY).toBeGreaterThanOrEqual(2 - 1e-6);
+      // The camera stays inside the room.
+      expect(Math.abs(end.position[0])).toBeLessThan(ROOM_CONFIG.shell.halfWidth);
+      expect(end.position[2]).toBeGreaterThan(ROOM_CONFIG.shell.backZ);
+    });
+  }
+
+  it('the side machines face the aisle', () => {
+    expect(machineScreenTarget('twoStick').normal[0]).toBeCloseTo(1);
+    expect(machineScreenTarget('online').normal[0]).toBeCloseTo(-1);
+  });
+
+  it('starts from a turned view and comes back to it', () => {
+    const from = idlePose(0.46, -0.5);
+    const start = flightPose(machineScreenTarget('twoStick'), 0.46, 0, from);
+    for (let i = 0; i < 3; i++) expect(start.lookAt[i]).toBeCloseTo(from.lookAt[i] as number, 9);
+  });
+
+  it('looks left for left machines and right for right ones, within the limit', () => {
+    expect(yawToMachine('twoStick', 0.46)).toBeLessThan(0);
+    expect(yawToMachine('online', 0.46)).toBeGreaterThan(0);
+    expect(yawToMachine('hero', 0.46)).toBeCloseTo(0);
+    for (const id of MACHINE_IDS) expect(Math.abs(yawToMachine(id, 0.46))).toBeLessThanOrEqual(MENU3D_CONFIG.look.maxYaw);
+  });
+
+  it('turning keeps the eye where it is', () => {
+    const base = idlePose(0.46);
+    expect(yawPose(base, 0.4).position).toEqual(base.position);
+    expect(yawPose(base, 0)).toBe(base);
   });
 });
