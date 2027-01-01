@@ -32,7 +32,7 @@ const setupSchema = z.object({
   blob: z.enum(BLOB_IDS),
   difficulty: z.enum(['easy', 'medium', 'hard']),
   board: z.enum(['open-floor', 'four-pillars', 'the-cross', 'diamond', 'gates', 'random']),
-  modifier: z.enum(['secret-moves', 'shifting-floor', 'power-cards', 'fog', 'random']),
+  modifier: z.enum(['none', 'secret-moves', 'shifting-floor', 'power-cards', 'fog', 'random']),
 });
 
 /**

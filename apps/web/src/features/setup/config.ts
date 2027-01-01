@@ -46,6 +46,7 @@ export const BOARD_KEYS: Readonly<Record<BoardChoice, TranslationKey>> = {
 
 /** Locale keys for each modifier. */
 export const MODIFIER_KEYS: Readonly<Record<ModifierChoice, TranslationKey>> = {
+  none: 'setup.modifier.none',
   'secret-moves': 'setup.modifier.secret',
   'shifting-floor': 'setup.modifier.shifting',
   'power-cards': 'setup.modifier.cards',

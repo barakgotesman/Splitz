@@ -1,7 +1,7 @@
-import { createRng, pickRandom } from '@splitz/shared';
+import { SPECIAL_MODIFIER_IDS, createRng, pickRandom } from '@splitz/shared';
 import type { BoardId, ModifierId, Rng } from '@splitz/shared';
 import { z } from 'zod';
-import { BLOB_IDS, BOARD_IDS, MODIFIER_IDS, RANDOM } from './config';
+import { BLOB_IDS, BOARD_IDS, RANDOM } from './config';
 import type { SetupConfig } from './config';
 
 /** A setup whose random picks have been decided. */
@@ -18,9 +18,10 @@ export interface ResolvedSetup extends Omit<SetupConfig, 'board' | 'modifier'> {
  * @returns The setup with a concrete board and modifier.
  */
 export function resolveSetup(config: SetupConfig, rng: Rng = createRng(Date.now())): ResolvedSetup {
-  // Board is drawn before the modifier so a given seed always yields the same pair.
+  // Board is drawn before the modifier so a given seed always yields the same pair. Random never
+  // picks the regular game: that is always an explicit choice.
   const board = config.board === RANDOM ? pickRandom(BOARD_IDS, rng) : config.board;
-  const modifier = config.modifier === RANDOM ? pickRandom(MODIFIER_IDS, rng) : config.modifier;
+  const modifier = config.modifier === RANDOM ? pickRandom(SPECIAL_MODIFIER_IDS, rng) : config.modifier;
   return { ...config, board, modifier };
 }
 
@@ -29,7 +30,7 @@ const setupConfigSchema = z.object({
   blob: z.enum(BLOB_IDS),
   difficulty: z.enum(['easy', 'medium', 'hard']),
   board: z.enum(['open-floor', 'four-pillars', 'the-cross', 'diamond', 'gates', 'random']),
-  modifier: z.enum(['secret-moves', 'shifting-floor', 'power-cards', 'fog', 'random']),
+  modifier: z.enum(['none', 'secret-moves', 'shifting-floor', 'power-cards', 'fog', 'random']),
 });
 
 /**

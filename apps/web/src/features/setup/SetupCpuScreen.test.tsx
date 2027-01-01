@@ -78,3 +78,13 @@ describe('resolveSetup', () => {
     expect(parseSetupConfig({ mode: 'cpu' })).toBeNull();
   });
 });
+
+describe('resolveSetup with random', () => {
+  it('never picks the regular game: that is always an explicit choice', () => {
+    const base = { mode: 'cpu', blob: 'goop', difficulty: 'easy', board: 'random', modifier: 'random' } as const;
+    for (let seed = 0; seed < 200; seed++) {
+      expect(resolveSetup(base, createRng(seed)).modifier).not.toBe('none');
+    }
+    expect(resolveSetup({ ...base, modifier: 'none' }, createRng(1)).modifier).toBe('none');
+  });
+});

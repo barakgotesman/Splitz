@@ -1,10 +1,9 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Icon, PageFrame, SoundToggle, buttonClasses } from '../../components';
+import { BlobIcon, Icon, PageFrame, SoundToggle, buttonClasses } from '../../components';
 import { useI18n } from '../../i18n';
 import { useSoundSetting } from '../home/useSoundSetting';
-import { BlobIcon } from './BlobIcon';
 import { BoardPreview } from './BoardPreview';
 import {
   BLOB_IDS,
