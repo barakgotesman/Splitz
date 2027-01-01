@@ -3,3 +3,4 @@ export * from './settings';
 export * from './setupChoices';
 export * from './scoreboard';
 export * from './twoPlayerSetup';
+export * from './roomSession';
