@@ -29,8 +29,8 @@ export function snapshotFor(match: Match, seat: Player, patch: Partial<RoomSnaps
     ...makeSnapshot({
       phase: 'playing',
       players: [
-        { player: 'p1', name: 'Alex', connected: true, isHost: true },
-        { player: 'p2', name: 'דנה', connected: true, isHost: false },
+        { player: 'p1', name: 'Alex', connected: true, isHost: true, blob: 'goop' },
+        { player: 'p2', name: 'דנה', connected: true, isHost: false, blob: 'poppy' },
       ],
       you: { player: seat, isHost: seat === 'p1' },
       settings: { board: 'open-floor', modifier: match.modifier },

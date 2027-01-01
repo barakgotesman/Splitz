@@ -1,4 +1,4 @@
-import type { Action, EmoteId, RoomErrorCode, RoomSettings, RoomSnapshot } from '@splitz/shared';
+import type { Action, BlobId, EmoteId, RoomErrorCode, RoomSettings, RoomSnapshot } from '@splitz/shared';
 
 /** Where the socket is right now. `disconnected` is also the state before the first connect. */
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected';
@@ -58,16 +58,18 @@ export interface RoomClient {
   onEmote(listener: (event: EmoteEvent) => void): () => void;
   /** Opens the socket if it is not open; a stored seat is resumed automatically on connect. */
   connect(): void;
-  /** Creates a room and takes its host seat. */
-  createRoom(name: string): Promise<Result<RoomSnapshot>>;
-  /** Joins a room by code. */
-  joinRoom(code: string, name: string): Promise<Result<RoomSnapshot>>;
+  /** Creates a room and takes its host seat. The blob defaults to the last saved choice. */
+  createRoom(name: string, blob?: BlobId): Promise<Result<RoomSnapshot>>;
+  /** Joins a room by code. The blob defaults to the last saved choice; the server may give another if it is taken. */
+  joinRoom(code: string, name: string, blob?: BlobId): Promise<Result<RoomSnapshot>>;
   /** Asks for the stored seat back. Fails with `unknown_token` (and forgets it) when it expired. */
   resume(): Promise<Result<RoomSnapshot>>;
   /** Leaves the room, forgets the seat token and clears the snapshot. Always succeeds locally. */
   leave(): Promise<void>;
   /** Host only: changes the lobby settings. */
   updateSettings(settings: RoomSettings): Promise<Result>;
+  /** Lobby only: changes my character. Fails with `blob_taken` when the other player has it. */
+  updateBlob(blob: BlobId): Promise<Result>;
   /** Host only: starts the match (needs two players). */
   start(): Promise<Result>;
   /** Returns a finished room to the lobby. */
