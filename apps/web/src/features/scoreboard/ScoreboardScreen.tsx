@@ -94,7 +94,11 @@ export function ScoreboardScreen() {
         >
           <Icon name="arrow_back" className="rtl:scale-x-[-1]" />
         </Link>
-        <h1 className="font-headline text-headline-md text-tertiary text-center">{t('home.scoreboard')}</h1>
+        <div className="flex flex-col items-center min-w-0">
+          <h1 className="font-headline text-headline-md text-tertiary text-center">{t('home.scoreboard')}</h1>
+          {/* Only matches against the computer are recorded; say so up front. */}
+          <p className="font-label text-label-sm text-on-surface-variant text-center">{t('scoreboard.subtitle')}</p>
+        </div>
         <button
           type="button"
           disabled={view.empty}

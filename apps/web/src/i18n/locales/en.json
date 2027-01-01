@@ -44,7 +44,7 @@
   "howTo.end.title": "Passing and the End",
   "howTo.end.body": "No legal move? You pass. The match ends when the board is full, a player has no blobs, nobody can move, or 100 turns pass without a split. Most blobs wins.",
   "howTo.mods.title": "4 Arcade Modifiers",
-  "howTo.mods.intro": "Every match has exactly one modifier, picked in setup or at random.",
+  "howTo.mods.intro": "Every match can have one special rule, or none. Pick one in setup, or let the arcade decide!",
   "howTo.mod.secret.title": "Secret Moves",
   "howTo.mod.secret.body": "Both players lock a move in secret, then both are revealed at once. If you pick the same square, neither move happens and it becomes a wall.",
   "howTo.mod.secret.example": "Example: both players pick a hidden square, then both moves are revealed together.",
@@ -352,5 +352,6 @@
   "join.tabs.label": "Online arena mode",
   "join.tab.join": "Join with a code",
   "join.tab.host": "Host a new room",
-  "join.host.explain": "You will get a room code and an invite link to share with your opponent."
+  "join.host.explain": "You will get a room code and an invite link to share with your opponent.",
+  "scoreboard.subtitle": "VS COMPUTER RECORD"
 }
