@@ -54,11 +54,48 @@ describe('room client', () => {
     localStorage.clear();
   });
 
-  it('rejects a snapshot without blobs as a bad response', async () => {
+  it('accepts a snapshot from a server without blobs and fills in the default characters', async () => {
     const { client, socket } = setup();
-    const bad = makeSnapshot({ players: [{ player: 'p1', name: 'SAM', connected: true, isHost: true }] as never });
-    socket.replier = () => ({ ok: true, token: 'tok-1', snapshot: bad });
-    expect(await client.createRoom('SAM')).toEqual({ ok: false, code: 'bad_response' });
+    const legacy = makeSnapshot({
+      players: [
+        { player: 'p1', name: 'SAM', connected: true, isHost: true },
+        { player: 'p2', name: 'ORI', connected: true, isHost: false },
+      ] as never,
+    });
+    socket.replier = () => ({ ok: true, token: 'tok-1', snapshot: legacy });
+    const result = await client.createRoom('SAM');
+    expect(result.ok).toBe(true);
+    const players = client.getState().snapshot?.players;
+    expect(players?.map((p) => p.blob)).toEqual(['goop', 'poppy']);
+    expect(client.getState().snapshot?.resolved).toBeNull();
+  });
+
+  it('retries without the blob when an older server rejects the field, and remembers to leave it out', async () => {
+    const { client, socket } = setup();
+    const legacy = makeSnapshot({ players: [{ player: 'p1', name: 'SAM', connected: true, isHost: true }] as never });
+    // An older server has strict schemas: any unknown field is an invalid request.
+    socket.replier = (_event, payload) =>
+      'blob' in (payload as Record<string, unknown>)
+        ? { ok: false, code: 'invalid_request' }
+        : { ok: true, token: 'tok-1', snapshot: legacy };
+    expect((await client.createRoom('SAM')).ok).toBe(true);
+    expect(socket.sent.map((m) => m.payload)).toEqual([{ name: 'SAM', blob: 'goop' }, { name: 'SAM' }]);
+    expect(client.getState().legacyServer).toBe(true);
+
+    await client.joinRoom('ABCDE', 'ORI');
+    expect(socket.sent[2]?.payload).toEqual({ code: 'ABCDE', name: 'ORI' });
+  });
+
+  it('does not retry for other errors, and a new server keeps the blob', async () => {
+    const { client, socket } = setup();
+    socket.replier = () => ({ ok: false, code: 'room_full' });
+    expect(await client.joinRoom('ABCDE', 'ORI')).toEqual({ ok: false, code: 'room_full' });
+    expect(socket.sent).toHaveLength(1);
+    expect(client.getState().legacyServer).toBe(false);
+    socket.replier = () => SEAT;
+    await client.createRoom('SAM');
+    expect(socket.sent[1]?.payload).toEqual({ name: 'SAM', blob: 'goop' });
+    expect(client.getState().legacyServer).toBe(false);
   });
 
   it('joins a room with a code and name', async () => {

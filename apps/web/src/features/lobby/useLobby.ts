@@ -52,6 +52,8 @@ export interface Lobby {
   readonly startMatch: () => void;
   /** Asks for a different blob for my seat; a refusal shows as `error`. */
   readonly changeBlob: (blob: BlobId) => void;
+  /** False against a server that predates character choice; the lobby then hides the picker. */
+  readonly canChooseBlob: boolean;
   readonly copyInvite: () => void;
   readonly copyCode: () => void;
 }
@@ -168,6 +170,7 @@ export function useLobby(): Lobby {
     changeSettings,
     startMatch,
     changeBlob,
+    canChooseBlob: !room.legacyServer,
     copyInvite: () => inviteCopy.copy(url),
     copyCode: () => codeCopy.copy(snapshot?.code ?? ''),
   };

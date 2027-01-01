@@ -1,7 +1,7 @@
 import type { Action, BlobId, EmoteId, RoomSettings, RoomSnapshot } from '@splitz/shared';
 import { clearRoomSession, loadCpuSetup, loadRoomSession, saveRoomSession } from '../storage';
 import { CLIENT_CONFIG } from './config';
-import { parseAck, parseEmote, parseSnapshot } from './parse';
+import { isLegacySnapshot, parseAck, parseEmote, parseSnapshot } from './parse';
 import type {
   ClientErrorCode,
   EmoteEvent,
@@ -55,6 +55,7 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
     snapshot: null,
     resuming: loadRoomSession() !== null,
     closed: false,
+    legacyServer: false,
   };
   const listeners = new Set<() => void>();
   const emoteListeners = new Set<(event: EmoteEvent) => void>();
@@ -124,6 +125,7 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
     });
     created.on('room:snapshot', (value) => {
       const snapshot = parseSnapshot(value);
+      if (snapshot && isLegacySnapshot(value)) setState({ legacyServer: true });
       // A snapshot only matters while we hold (or are taking) a seat; a late one after leaving is dropped.
       if (snapshot && (seatCalls > 0 || loadRoomSession())) setState({ snapshot, closed: false });
     });
@@ -222,6 +224,28 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
   }
 
   /**
+   * Create or join with the character choice. A server from before the blob update rejects the unknown
+   * `blob` field with `invalid_request`; then the request is repeated without it and the client
+   * remembers to leave it out, so online play keeps working against the older server.
+   * @param event - `room:create` or `room:join`.
+   * @param base - The payload without the blob.
+   * @param blob - The character to ask for.
+   * @returns The new snapshot, or a failure.
+   */
+  async function takeSeatWithBlob(
+    event: 'room:create' | 'room:join',
+    base: Record<string, unknown>,
+    blob: BlobId,
+  ): Promise<Result<RoomSnapshot>> {
+    if (state.legacyServer) return takeSeat(event, base);
+    const first = await takeSeat(event, { ...base, blob });
+    if (first.ok || first.code !== 'invalid_request') return first;
+    const retry = await takeSeat(event, base);
+    if (retry.ok) setState({ legacyServer: true });
+    return retry;
+  }
+
+  /**
    * Resumes the stored seat. Shared by the public call and the automatic resume on connect.
    * @returns The snapshot, or a failure.
    */
@@ -291,8 +315,8 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
       };
     },
     connect,
-    createRoom: (name, blob) => takeSeat('room:create', { name, blob: blob ?? loadCpuSetup().blob }),
-    joinRoom: (code, name, blob) => takeSeat('room:join', { code, name, blob: blob ?? loadCpuSetup().blob }),
+    createRoom: (name, blob) => takeSeatWithBlob('room:create', { name }, blob ?? loadCpuSetup().blob),
+    joinRoom: (code, name, blob) => takeSeatWithBlob('room:join', { code, name }, blob ?? loadCpuSetup().blob),
     resume,
     leave: async () => {
       // Forget the seat first: the UI must not stay in a room we asked to leave, even if the network is down.

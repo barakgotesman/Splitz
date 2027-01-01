@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { BLOB_IDS, BOARD_IDS, EMOTE_IDS, MODIFIER_IDS, settingsSchema } from '@splitz/shared';
-import type { MatchView, RoomErrorCode, RoomSnapshot } from '@splitz/shared';
+import type { BlobId, MatchView, RoomErrorCode, RoomSnapshot } from '@splitz/shared';
 import type { EmoteEvent } from './types';
 
 const ROOM_ERROR_CODES: readonly RoomErrorCode[] = [
@@ -36,7 +36,8 @@ const snapshotSchema = z.object({
       name: z.string(),
       connected: z.boolean(),
       isHost: z.boolean(),
-      blob: z.enum(BLOB_IDS),
+      // Missing on a server that predates blobs; filled in by `normalizeSnapshot`.
+      blob: z.enum(BLOB_IDS).optional(),
     }),
   ),
   you: z.object({ player: playerSchema, isHost: z.boolean() }),
@@ -45,11 +46,40 @@ const snapshotSchema = z.object({
     .object({
       winner: z.union([playerSchema, z.literal('draw')]),
       reason: z.enum(['normal', 'forfeit', 'timeout']),
-      leaver: z.object({ player: playerSchema, name: z.string() }).nullable(),
+      leaver: z.object({ player: playerSchema, name: z.string() }).nullable().optional(),
     })
     .nullable(),
-  resolved: z.object({ board: z.enum(BOARD_IDS), modifier: z.enum(MODIFIER_IDS) }).nullable(),
+  resolved: z.object({ board: z.enum(BOARD_IDS), modifier: z.enum(MODIFIER_IDS) }).nullable().optional(),
 });
+
+type RawSnapshot = z.infer<typeof snapshotSchema>;
+
+/** The characters the first two seats get when the server does not say (the old fixed assignment). */
+const DEFAULT_BLOB: Readonly<Record<'p1' | 'p2', BlobId>> = { p1: 'goop', p2: 'poppy' };
+
+/**
+ * Fills in what a server from before the blob update does not send, so the app works against both.
+ * @param raw - A snapshot that passed validation.
+ * @returns A complete snapshot: default blobs by seat, no leaver and no resolved settings.
+ */
+function normalizeSnapshot(raw: RawSnapshot): RoomSnapshot {
+  return {
+    ...raw,
+    players: raw.players.map((p) => ({ ...p, blob: p.blob ?? DEFAULT_BLOB[p.player] })),
+    result: raw.result ? { ...raw.result, leaver: raw.result.leaver ?? null } : null,
+    resolved: raw.resolved ?? null,
+  } as RoomSnapshot;
+}
+
+/**
+ * Tells whether a raw snapshot came from a server that does not know about blobs.
+ * @param value - Untrusted `room:snapshot` payload or the snapshot inside an ack.
+ * @returns True when a player entry has no `blob`.
+ */
+export function isLegacySnapshot(value: unknown): boolean {
+  const parsed = snapshotSchema.safeParse(value);
+  return parsed.success && parsed.data.players.some((p) => p.blob === undefined);
+}
 
 const okSchema = z.object({ ok: z.literal(true) });
 const failSchema = z.object({
@@ -77,7 +107,7 @@ export function parseAck(reply: unknown, expectSeat: boolean): ParsedAck {
   if (failed.success) return { kind: 'error', code: failed.data.code };
   if (expectSeat) {
     const seat = seatSchema.safeParse(reply);
-    return seat.success ? { kind: 'seat', token: seat.data.token, snapshot: seat.data.snapshot as RoomSnapshot } : { kind: 'invalid' };
+    return seat.success ? { kind: 'seat', token: seat.data.token, snapshot: normalizeSnapshot(seat.data.snapshot) } : { kind: 'invalid' };
   }
   return okSchema.safeParse(reply).success ? { kind: 'ok' } : { kind: 'invalid' };
 }
@@ -89,7 +119,7 @@ export function parseAck(reply: unknown, expectSeat: boolean): ParsedAck {
  */
 export function parseSnapshot(value: unknown): RoomSnapshot | null {
   const parsed = snapshotSchema.safeParse(value);
-  return parsed.success ? (parsed.data as RoomSnapshot) : null;
+  return parsed.success ? normalizeSnapshot(parsed.data) : null;
 }
 
 /**

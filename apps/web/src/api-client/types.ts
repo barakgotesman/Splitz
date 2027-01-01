@@ -20,6 +20,8 @@ export interface RoomClientState {
   readonly resuming: boolean;
   /** True after the server told us the room no longer exists. Cleared by the next create or join. */
   readonly closed: boolean;
+  /** True when the server predates character choice: no blob field, so the lobby hides the picker. */
+  readonly legacyServer: boolean;
 }
 
 /** An emote that someone in the room sent. */

@@ -113,7 +113,7 @@ export function LobbyScreen() {
 
         <PlayerList snapshot={snapshot} />
 
-        {lobby.me && <BlobChoice me={lobby.me} opponent={lobby.opponent} onChange={lobby.changeBlob} />}
+        {lobby.me && lobby.canChooseBlob && <BlobChoice me={lobby.me} opponent={lobby.opponent} onChange={lobby.changeBlob} />}
 
         <SettingsPanel settings={lobby.settings} editable={lobby.isHost} onChange={lobby.changeSettings} />
 
