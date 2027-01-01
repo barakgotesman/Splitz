@@ -509,30 +509,106 @@ def game_theme(rng: np.random.Generator) -> Array:
     )
 
 
-def room_ambience(rng: np.random.Generator) -> Array:
-    """The arcade room at night: a soft low hum with faint, distant machine blips. Loops seamlessly.
+MUSIC: dict[str, Callable[[np.random.Generator], Array]] = {
+    "music_menu": menu_theme,
+    "music_game": game_theme,
+}
 
-    Every hum frequency is a whole number of cycles in the loop, and the tail of the render
-    (blips that ring past the end, filtered noise) is folded back onto the start.
+
+# --------------------------------------------------------------------------- arcade room sounds
+# Everything the 3D arcade room plays: the room bed (air conditioning, distant voices, laughs),
+# four attract-mode game loops, and one-shots for people playing. All at MUSIC_SR (22.05 kHz) to
+# keep the files small; the content is low and mid frequency, so nothing is lost.
+
+RSR = MUSIC_SR
+
+
+def formant_filter(x: Array, sr: int, formants: list[tuple[float, float, float]]) -> Array:
+    """Shapes a signal with resonant peaks, given as (centre Hz, width Hz, gain): a vowel."""
+    spec = np.fft.rfft(x)
+    freqs = np.fft.rfftfreq(len(x), 1 / sr)
+    gain = np.full(len(freqs), 0.02)
+    for centre, width, g in formants:
+        gain += g * np.exp(-0.5 * ((freqs - centre) / width) ** 2)
+    return np.fft.irfft(spec * gain, n=len(x))
+
+
+VOWELS = {
+    "a": [(750, 110, 1.0), (1200, 150, 0.6), (2600, 250, 0.25)],
+    "e": [(480, 90, 1.0), (1900, 200, 0.5), (2600, 250, 0.25)],
+    "o": [(500, 90, 1.0), (850, 120, 0.6), (2500, 250, 0.15)],
+    "u": [(320, 70, 1.0), (800, 110, 0.4), (2400, 250, 0.1)],
+}
+
+
+def voice(rng: np.random.Generator, dur: float, f0: float, vowel: str, sr: int = RSR, glide: float = 0.0) -> Array:
+    """One breathy voiced syllable: a buzzy source, a vowel filter and a soft envelope."""
+    n = int(dur * sr)
+    t = np.arange(n) / sr
+    pitch = f0 * (1 + glide * t / max(dur, 1e-6)) * (1 + 0.015 * np.sin(TWO_PI * 5.5 * t + rng.uniform(0, 6)))
+    source = shape("saw", np.cumsum(pitch) / sr) * 0.6 + 0.35 * noise(rng, dur, sr)
+    out = formant_filter(source, sr, VOWELS[vowel])
+    return out * adsr(n, sr, a=min(0.03, dur / 3), d=dur * 0.3, s=0.6, r=min(0.06, dur / 3))
+
+
+def murmur(rng: np.random.Generator, dur: float, people: int, sr: int = RSR) -> Array:
+    """Distant crowd chatter: several voices babbling in short vowel syllables, far away and soft."""
+    buf = canvas(dur, sr)
+    for _ in range(people):
+        t = float(rng.uniform(0, 0.5))
+        f0 = float(rng.uniform(95, 230))
+        while t < dur:
+            # A phrase: a few syllables, then a pause.
+            for _ in range(int(rng.integers(3, 8))):
+                d = float(rng.uniform(0.09, 0.22))
+                v = "aeou"[int(rng.integers(0, 4))]
+                put(buf, voice(rng, d, f0 * float(rng.uniform(0.9, 1.15)), v, sr) * float(rng.uniform(0.4, 1.0)), t, sr)
+                t += d * float(rng.uniform(0.9, 1.3))
+            t += float(rng.uniform(0.6, 2.4))
+    return lowpass(buf, 5)
+
+
+def laugh(rng: np.random.Generator, sr: int = RSR) -> Array:
+    """A short laugh: falling 'ha-ha-ha' bursts."""
+    b = canvas(1.0, sr)
+    f0 = float(rng.uniform(190, 260))
+    for i in range(5):
+        put(b, voice(rng, 0.1, f0 * (1 - 0.07 * i), "a", sr), 0.02 + i * 0.14, sr)
+    return b
+
+
+def cheer(rng: np.random.Generator, sr: int = RSR) -> Array:
+    """A small crowd 'ooooh': four voices gliding up and down on an 'o'."""
+    b = canvas(1.6, sr)
+    for f0 in (150, 190, 230, 280):
+        put(b, voice(rng, 1.3, f0 * float(rng.uniform(0.97, 1.03)), "o", sr, glide=0.25) * 0.5, float(rng.uniform(0, 0.12)), sr)
+    return b
+
+
+def ambience(rng: np.random.Generator) -> Array:
+    """The room bed: air-conditioning hum, a far-off crowd, distant blips, now and then a laugh or a cheer.
+
+    Every hum frequency is a whole number of cycles in the loop, and whatever rings past the end
+    (blips, laughs, filtered noise) is folded back onto the start, so the loop has no seam.
     """
-    sr = MUSIC_SR
-    length = 10.0
-    tail = 1.0
+    sr = RSR
+    length, tail = 16.0, 1.6
     n = int(round((length + tail) * sr))
     t = np.arange(n) / sr
-    # 0.1 Hz steps: each of these completes a whole number of cycles in 10 seconds.
-    hum = 0.5 * np.sin(TWO_PI * 55 * t) + 0.25 * np.sin(TWO_PI * 110.0 * t) + 0.08 * np.sin(TWO_PI * 165.0 * t)
-    hum *= 0.85 + 0.15 * np.sin(TWO_PI * 0.2 * t)
-    air = 0.6 * lowpass(noise(rng, length + tail, sr), 40)
-    buf = 0.5 * hum + air * (0.6 + 0.4 * np.sin(TWO_PI * 0.1 * t))
-    # Distant blips: quiet little arcade notes from other machines down the room.
+    hum = 0.5 * np.sin(TWO_PI * 50 * t) + 0.3 * np.sin(TWO_PI * 100 * t) + 0.1 * np.sin(TWO_PI * 150 * t)
+    hum *= 0.9 + 0.1 * np.sin(TWO_PI * 0.125 * t)
+    air = 0.35 * lowpass(noise(rng, length + tail, sr), 30)
+    buf = 0.35 * hum + air
+    buf += 0.55 * murmur(rng, length + tail, 7, sr)
+    for at, kind in ((3.2, "laugh"), (7.9, "cheer"), (12.4, "laugh")):
+        snd = laugh(rng, sr) if kind == "laugh" else cheer(rng, sr)
+        put(buf, 0.35 * lowpass(snd, 3), at, sr)
     scale = [76, 79, 83, 86, 88, 91]
-    for at in (1.3, 2.9, 3.4, 5.6, 7.1, 8.2, 9.0):
+    for at in (1.3, 2.9, 5.6, 8.2, 10.4, 13.1, 14.6):
         note = scale[int(rng.integers(0, len(scale)))]
-        blip_len = float(rng.choice([0.05, 0.09]))
-        b = blip("square", midi(note), blip_len, 0.05, sr=sr, duty=0.25)
-        put(buf, lowpass(b, 3), at, sr)
-        put(buf, 0.6 * lowpass(b, 3), at + 0.14, sr)  # a faint echo
+        b = lowpass(blip("square", midi(note), float(rng.choice([0.05, 0.09])), 0.04, sr=sr, duty=0.25), 3)
+        put(buf, b, at, sr)
+        put(buf, 0.5 * b, at + 0.15, sr)
     m = int(round(length * sr))
     loop = buf[:m].copy()
     over = buf[m:]
@@ -540,10 +616,214 @@ def room_ambience(rng: np.random.Generator) -> Array:
     return loop * (0.55 / float(np.max(np.abs(loop))))
 
 
-MUSIC: dict[str, Callable[[np.random.Generator], Array]] = {
-    "music_menu": menu_theme,
-    "music_game": game_theme,
-    "room_ambience": room_ambience,
+def fold_loop(buf: Array, length: float, sr: int = RSR) -> Array:
+    """Folds the tail of a render onto its start so it loops without a seam, and normalises."""
+    m = int(round(length * sr))
+    loop = buf[:m].copy()
+    over = buf[m:]
+    loop[: len(over)] += over
+    return loop * (0.6 / float(np.max(np.abs(loop))))
+
+
+def game_shooter(rng: np.random.Generator) -> Array:
+    """Attract mode of a space shooter: a driving bass, pew-pew shots and the odd explosion."""
+    sr, bpm, bars = RSR, 140, 4
+    beat = 60.0 / bpm
+    length = bars * 4 * beat
+    buf = canvas(length + 1.0, sr)
+    bass = [33, 33, 36, 31]
+    for bar in range(bars):
+        for i in range(8):
+            put(buf, tone("saw", midi(bass[bar] + (12 if i % 4 == 3 else 0)), beat * 0.45, sr, 0.3, a=0.002, d=0.05, s=0.6, r=0.03), (bar * 4 + i / 2) * beat, sr)
+    for k in range(14):
+        at = float(rng.uniform(0, length - 0.2))
+        put(buf, sweep("square", float(rng.uniform(1500, 2400)), 260, 0.09, sr, 0.22, a=0.001, d=0.08, s=0.0, r=0.005), at, sr)
+    for at in (length * 0.25, length * 0.75):
+        put(buf, 0.5 * lowpass(noise(rng, 0.4, sr), 14) * adsr(int(0.4 * sr), sr, a=0.002, d=0.35, s=0, r=0.02), at, sr)
+    return fold_loop(buf, length, sr)
+
+
+def game_platformer(rng: np.random.Generator) -> Array:
+    """Attract mode of a platformer: a bouncy major-pentatonic tune with jump bleeps."""
+    sr, bpm, bars = RSR, 150, 4
+    beat = 60.0 / bpm
+    length = bars * 4 * beat
+    buf = canvas(length + 1.0, sr)
+    tune = [72, 74, 76, 79, 76, 74, 72, 67, 69, 72, 74, 76, 74, 72, 69, 67]
+    for i in range(bars * 8):
+        put(buf, blip("square", midi(tune[i % len(tune)] + (5 if (i // 16) % 2 else 0)), beat * 0.45, 0.3, sr=sr, duty=0.25), i * beat / 2, sr)
+    for bar in range(bars):
+        for i, off in enumerate([0, 7, 0, 7]):
+            put(buf, tone("triangle", midi(48 + off + (5 if bar % 2 else 0)), beat * 0.9, sr, 0.5, a=0.003, d=0.08, s=0.5, r=0.05), (bar * 4 + i) * beat, sr)
+    for at in (length * 0.37, length * 0.62, length * 0.88):
+        put(buf, sweep("square", 330, 1200, 0.12, sr, 0.25, a=0.001, d=0.1, s=0.0, r=0.01), at, sr)
+    return fold_loop(buf, length, sr)
+
+
+def game_racer(rng: np.random.Generator) -> Array:
+    """Attract mode of a racing game: an engine drone that revs and falls, tyre hiss and start beeps."""
+    sr = RSR
+    length = 6.0
+    n = int((length + 1.0) * sr)
+    t = np.arange(n) / sr
+    # Engine pitch follows a slow wave with a whole number of periods in the loop, so it wraps.
+    rev = 70 + 35 * (0.5 + 0.5 * np.sin(TWO_PI * t / length * 2))
+    engine = shape("saw", np.cumsum(rev) / sr) * 0.5 + shape("square", np.cumsum(rev * 2.0) / sr) * 0.15
+    engine = lowpass(engine, 6)
+    hiss = 0.12 * highpass(noise(rng, length + 1.0, sr), 12) * (0.5 + 0.5 * np.sin(TWO_PI * t / length * 2))
+    buf = 0.6 * engine + hiss
+    for i, at in enumerate((0.5, 1.0, 1.5)):
+        put(buf, blip("square", 440 if i < 2 else 880, 0.12, 0.2, sr=sr), at, sr)
+    put(buf, blip("square", 880, 0.4, 0.2, sr=sr), 1.5, sr)
+    return fold_loop(buf, length, sr)
+
+
+def game_fighter(rng: np.random.Generator) -> Array:
+    """Attract mode of a fighting game: a minor-key stab, kick-snare thumps and punch hits."""
+    sr, bpm, bars = RSR, 120, 4
+    beat = 60.0 / bpm
+    length = bars * 4 * beat
+    buf = canvas(length + 1.0, sr)
+    for bar in range(bars):
+        for b in range(4):
+            at = (bar * 4 + b) * beat
+            if b in (0, 2):
+                put(buf, kick(sr) * 0.9, at, sr)
+            else:
+                put(buf, snare(rng, sr) * 0.7, at, sr)
+            put(buf, tone("square", midi(45 + (0, 3, 5, 7)[b]), beat * 0.4, sr, 0.22, duty=0.25, a=0.002, d=0.08, s=0.3, r=0.04), at + beat / 2, sr)
+    for at in (length * 0.31, length * 0.56, length * 0.81):
+        put(buf, sweep("sine", 200, 50, 0.15, sr, 0.9, a=0.001, d=0.13, s=0.0, r=0.01), at, sr)
+        put(buf, 0.6 * highpass(noise(rng, 0.06, sr), 6) * adsr(int(0.06 * sr), sr, a=0.0005, d=0.05, s=0, r=0.005), at, sr)
+    return fold_loop(buf, length, sr)
+
+
+def coin_tray(rng: np.random.Generator) -> Array:
+    """A coin dropping into the metal tray: a few bright clinks that die away."""
+    sr = RSR
+    b = canvas(0.7, sr)
+    for at, f, v in ((0.0, 3100, 0.7), (0.09, 2600, 0.5), (0.17, 3300, 0.35), (0.22, 2900, 0.2)):
+        put(b, tone("sine", f, 0.3, sr, v, a=0.0005, d=0.28, s=0.0, r=0.02), at, sr)
+        put(b, 0.4 * tone("sine", f * 2.76, 0.2, sr, v, a=0.0005, d=0.18, s=0.0, r=0.02), at, sr)
+    return b
+
+
+def joystick_rattle(rng: np.random.Generator) -> Array:
+    """A joystick thrown left and right: clicky plastic ticks."""
+    sr = RSR
+    b = canvas(0.5, sr)
+    for at in (0.0, 0.07, 0.19, 0.26, 0.38):
+        put(b, 0.8 * highpass(noise(rng, 0.02, sr), 5) * adsr(int(0.02 * sr), sr, a=0.0005, d=0.015, s=0, r=0.002), at, sr)
+        put(b, blip("square", 180, 0.04, 0.3, sr=sr), at, sr)
+    return b
+
+
+def button_mash(rng: np.random.Generator) -> Array:
+    """Rapid button hammering: a burst of soft clacks at uneven intervals."""
+    sr = RSR
+    b = canvas(0.9, sr)
+    at = 0.0
+    while at < 0.8:
+        put(b, 0.6 * lowpass(noise(rng, 0.025, sr), 3) * adsr(int(0.025 * sr), sr, a=0.0005, d=0.02, s=0, r=0.002), at, sr)
+        put(b, blip("square", float(rng.uniform(300, 420)), 0.03, 0.25, sr=sr), at, sr)
+        at += float(rng.uniform(0.05, 0.11))
+    return b
+
+
+def pinball_bumper(rng: np.random.Generator) -> Array:
+    """A pinball pop bumper: a hard electric 'ding-zap'."""
+    sr = RSR
+    b = canvas(0.35, sr)
+    put(b, sweep("square", 1800, 600, 0.12, sr, 0.5, a=0.001, d=0.1, s=0.0, r=0.01), 0, sr)
+    put(b, tone("sine", 2400, 0.3, sr, 0.5, a=0.0005, d=0.28, s=0.0, r=0.02), 0.01, sr)
+    return b
+
+
+def pinball_flipper(rng: np.random.Generator) -> Array:
+    """A flipper firing: a solenoid thunk."""
+    sr = RSR
+    b = canvas(0.2, sr)
+    put(b, sweep("sine", 140, 60, 0.12, sr, 1.0, a=0.001, d=0.1, s=0.0, r=0.01), 0, sr)
+    put(b, 0.5 * highpass(noise(rng, 0.03, sr), 6) * adsr(int(0.03 * sr), sr, a=0.0005, d=0.025, s=0, r=0.002), 0, sr)
+    return b
+
+
+def ball_roll(rng: np.random.Generator) -> Array:
+    """A steel ball rolling down the playfield: a rumble with a rattle that fades."""
+    sr = RSR
+    n = int(1.2 * sr)
+    t = np.arange(n) / sr
+    rumble = lowpass(noise(rng, 1.2, sr), 22) * (0.6 + 0.4 * np.sin(TWO_PI * 11 * t)) * np.exp(-t * 1.6)
+    return rumble * 2.0
+
+
+def claw_whirr(rng: np.random.Generator) -> Array:
+    """The claw machine motor: a rising then falling whirr with a click at each end."""
+    sr = RSR
+    b = canvas(1.4, sr)
+    put(b, sweep("saw", 120, 260, 0.6, sr, 0.3, a=0.05, d=0.2, s=0.7, r=0.1), 0.05, sr)
+    put(b, sweep("saw", 260, 110, 0.6, sr, 0.3, a=0.05, d=0.2, s=0.7, r=0.15), 0.7, sr)
+    put(b, 0.5 * highpass(noise(rng, 0.02, sr), 6) * adsr(int(0.02 * sr), sr, a=0.0005, d=0.015, s=0, r=0.002), 0.0, sr)
+    put(b, 0.5 * highpass(noise(rng, 0.02, sr), 6) * adsr(int(0.02 * sr), sr, a=0.0005, d=0.015, s=0, r=0.002), 1.35, sr)
+    return b
+
+
+def ticket_printer(rng: np.random.Generator) -> Array:
+    """A ticket dispenser chattering out paper: a fast ratchet."""
+    sr = RSR
+    b = canvas(1.2, sr)
+    at = 0.0
+    while at < 1.1:
+        put(b, 0.7 * highpass(noise(rng, 0.012, sr), 4) * adsr(int(0.012 * sr), sr, a=0.0003, d=0.01, s=0, r=0.001), at, sr)
+        put(b, blip("square", 900, 0.015, 0.15, sr=sr), at, sr)
+        at += 0.035
+    return b
+
+
+def puck_clack(rng: np.random.Generator) -> Array:
+    """An air hockey puck hitting a mallet or the rim: a hard clack with an air hiss."""
+    sr = RSR
+    b = canvas(0.25, sr)
+    put(b, blip("sine", 1500, 0.05, 0.8, sr=sr), 0, sr)
+    put(b, 0.6 * highpass(noise(rng, 0.03, sr), 5) * adsr(int(0.03 * sr), sr, a=0.0005, d=0.025, s=0, r=0.002), 0, sr)
+    put(b, 0.05 * highpass(noise(rng, 0.2, sr), 8), 0, sr)
+    return b
+
+
+def prize_chime(rng: np.random.Generator) -> Array:
+    """A prize won: a little rising arpeggio."""
+    sr = RSR
+    b = canvas(0.9, sr)
+    for i, n in enumerate([79, 83, 86, 91]):
+        put(b, blip("triangle", midi(n), 0.3, 0.6, sr=sr), i * 0.09, sr)
+    return b
+
+
+def crowd_ooh(rng: np.random.Generator) -> Array:
+    """The crowd reacting to a near miss: a soft 'oooh'."""
+    return 0.9 * cheer(rng, RSR)
+
+
+ROOM_SFX: dict[str, Sfx] = {
+    "coin_tray": coin_tray,
+    "joystick_rattle": joystick_rattle,
+    "button_mash": button_mash,
+    "pinball_bumper": pinball_bumper,
+    "pinball_flipper": pinball_flipper,
+    "ball_roll": ball_roll,
+    "claw_whirr": claw_whirr,
+    "ticket_printer": ticket_printer,
+    "puck_clack": puck_clack,
+    "prize_chime": prize_chime,
+    "crowd_ooh": crowd_ooh,
+}
+
+ROOM_LOOPS: dict[str, Callable[[np.random.Generator], Array]] = {
+    "room_ambience": ambience,
+    "game_shooter": game_shooter,
+    "game_platformer": game_platformer,
+    "game_racer": game_racer,
+    "game_fighter": game_fighter,
 }
 
 
@@ -581,6 +861,17 @@ def main() -> None:
         samples = make(rng)
         write_wav(out / f"{name}.wav", samples, MUSIC_SR)
         manifest.append({"id": name, "file": f"{name}.wav", "kind": "music", "loop": True, "durationMs": round(len(samples) / MUSIC_SR * 1000)})
+
+    for name, make in ROOM_SFX.items():
+        rng = np.random.default_rng([SEED, *name.encode()])
+        samples = finish(make(rng), sr=RSR)
+        write_wav(out / f"{name}.wav", samples, RSR)
+        manifest.append({"id": name, "file": f"{name}.wav", "kind": "sfx", "loop": False, "durationMs": round(len(samples) / RSR * 1000)})
+    for name, make in ROOM_LOOPS.items():
+        rng = np.random.default_rng([SEED, *name.encode()])
+        samples = make(rng)
+        write_wav(out / f"{name}.wav", samples, RSR)
+        manifest.append({"id": name, "file": f"{name}.wav", "kind": "music", "loop": True, "durationMs": round(len(samples) / RSR * 1000)})
 
     (out / "manifest.json").write_text(json.dumps({"sounds": manifest}, indent=2) + "\n", encoding="utf-8")
     total = sum(p.stat().st_size for p in out.glob("*.wav"))
