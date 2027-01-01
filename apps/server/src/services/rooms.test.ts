@@ -1,8 +1,7 @@
 import { EMOTE_IDS, ROOM_CONFIG, actingPlayers, createRng, legalMoves } from '@splitz/shared';
-import type { Action, Match } from '@splitz/shared';
+import type { Action, Match, RoomErrorCode } from '@splitz/shared';
 import { describe, expect, it } from 'vitest';
 import { RoomError, RoomService } from './rooms';
-import type { RoomErrorCode } from './rooms';
 
 /**
  * Creates a service with a controllable clock and predictable tokens.
