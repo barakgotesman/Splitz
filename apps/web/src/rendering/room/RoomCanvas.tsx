@@ -12,6 +12,12 @@ export interface RoomCanvasProps {
   readonly reducedMotion: boolean;
   /** Called with the machine a tap landed on. */
   readonly onPick: (machine: MachineId) => void;
+  /** Called when the mouse moves over a machine, or away from all of them (null). */
+  readonly onHover: (machine: MachineId | null) => void;
+  /** Called while dragging: horizontal movement in CSS pixels and the canvas width, to look around. */
+  readonly onDrag: (dxPx: number, widthPx: number) => void;
+  /** Called when a drag is released, with its horizontal speed in CSS pixels per millisecond. */
+  readonly onDragEnd: (velocityPxPerMs: number) => void;
   /** Called when the drawing aspect ratio changes. */
   readonly onAspect: (aspect: number) => void;
   /** Called once the renderer exists, and with null when it is gone. The owner drives it from there. */
@@ -29,17 +35,20 @@ export interface RoomCanvasProps {
  * @param props.dir - Text direction of the language.
  * @param props.reducedMotion - Skip idle motion.
  * @param props.onPick - Tap callback.
+ * @param props.onHover - Hover callback.
+ * @param props.onDrag - Drag callback.
+ * @param props.onDragEnd - Drag release callback.
  * @param props.onAspect - Aspect callback.
  * @param props.onRenderer - Renderer handle callback.
  * @param props.onFail - Failure callback.
  * @returns The canvas element.
  */
-export function RoomCanvas({ labels, dir, reducedMotion, onPick, onAspect, onRenderer, onFail }: RoomCanvasProps) {
+export function RoomCanvas({ labels, dir, reducedMotion, onPick, onHover, onDrag, onDragEnd, onAspect, onRenderer, onFail }: RoomCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<RoomRenderer | null>(null);
   // Latest values, read by the renderer callbacks without recreating it.
-  const latest = useRef({ labels, dir, onPick, onAspect, onRenderer, onFail });
-  latest.current = { labels, dir, onPick, onAspect, onRenderer, onFail };
+  const latest = useRef({ labels, dir, onPick, onHover, onDrag, onDragEnd, onAspect, onRenderer, onFail });
+  latest.current = { labels, dir, onPick, onHover, onDrag, onDragEnd, onAspect, onRenderer, onFail };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -51,6 +60,9 @@ export function RoomCanvas({ labels, dir, reducedMotion, onPick, onAspect, onRen
         dir: latest.current.dir,
         labels: latest.current.labels,
         onPick: (machine) => latest.current.onPick(machine),
+        onHover: (machine) => latest.current.onHover(machine),
+        onDrag: (dx, width) => latest.current.onDrag(dx, width),
+        onDragEnd: (velocity) => latest.current.onDragEnd(velocity),
         onAspect: (aspect) => latest.current.onAspect(aspect),
       });
     } catch (error) {
@@ -79,7 +91,7 @@ export function RoomCanvas({ labels, dir, reducedMotion, onPick, onAspect, onRen
       ref={canvasRef}
       aria-hidden="true"
       data-testid="room-canvas"
-      className="absolute inset-0 block size-full touch-manipulation cursor-pointer"
+      className="absolute inset-0 block size-full touch-none select-none"
     />
   );
 }

@@ -13,7 +13,7 @@ describe('pickMachine', () => {
 
   it('picks the nearest machine when several are in the ray', () => {
     const hits = [
-      { distance: 9, machine: 'claw' as const },
+      { distance: 9, machine: 'kiosk' as const },
       { distance: 4, machine: 'twoStick' as const },
       { distance: 6, machine: 'hero' as const },
     ];

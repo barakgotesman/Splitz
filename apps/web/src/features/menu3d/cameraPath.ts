@@ -1,8 +1,11 @@
 import type { CameraPose, ScreenTarget, Vec3 } from '../../rendering/room';
 import { ROOM_CONFIG } from '../../rendering/room/config';
+import { machineScreenTarget } from '../../rendering/room/layout';
+import type { MachineId } from '../../rendering/room';
 import { MENU3D_CONFIG } from './config';
 
 const CAM = MENU3D_CONFIG.camera;
+const CONFIG_LOOK = MENU3D_CONFIG.look;
 
 /**
  * Component-wise sum.
@@ -104,17 +107,53 @@ function halfTan(fovDeg: number): number {
 }
 
 /**
+ * Turns a pose about the camera's own vertical axis, like turning your head: the eye stays where it
+ * is and the look-at point swings round it. Positive yaw turns to the right.
+ * @param pose - The pose to turn.
+ * @param yaw - Angle in radians (0 leaves the pose as it is).
+ * @returns The turned pose.
+ */
+export function yawPose(pose: CameraPose, yaw: number): CameraPose {
+  if (yaw === 0) return pose;
+  const fx = pose.lookAt[0] - pose.position[0];
+  const fz = pose.lookAt[2] - pose.position[2];
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  return {
+    ...pose,
+    lookAt: [pose.position[0] + fx * cos - fz * sin, pose.lookAt[1], pose.position[2] + fx * sin + fz * cos],
+  };
+}
+
+/**
  * The resting camera in the doorway. It backs off far enough that the whole hero cabinet fits
- * both the height and the width of the viewport, so a tall phone still sees all of it.
+ * both the height and the width of the viewport, so a tall phone still sees all of it. Looking
+ * around turns the camera on the spot (`yaw`), it never moves it.
  * @param aspect - Viewport width divided by height.
+ * @param yaw - How far the player has turned to look around, in radians; positive is right.
  * @returns The idle pose.
  */
-export function idlePose(aspect: number): CameraPose {
+export function idlePose(aspect: number, yaw = 0): CameraPose {
   const t = halfTan(CAM.idleFov);
   const safeAspect = Math.max(aspect, 0.1);
   const distance = Math.max(CAM.idleMinDistance, CAM.idleFitHeight / (2 * t), CAM.idleFitWidth / (2 * t * safeAspect));
   const [hx, , hz] = ROOM_CONFIG.heroPosition;
-  return { position: [hx, CAM.eyeHeight, hz + distance], lookAt: [hx, CAM.idleLookAtY, hz], up: [0, 1, 0], fov: CAM.idleFov };
+  return yawPose({ position: [hx, CAM.eyeHeight, hz + distance], lookAt: [hx, CAM.idleLookAtY, hz], up: [0, 1, 0], fov: CAM.idleFov }, yaw);
+}
+
+/**
+ * How far the player must turn from the straight-ahead view to face a machine, clamped to what
+ * looking around allows. Used to glance at a machine when it is focused, and to face the machine
+ * the player just came back from.
+ * @param machine - The machine.
+ * @param aspect - Viewport width divided by height.
+ * @returns The yaw in radians; negative turns left.
+ */
+export function yawToMachine(machine: MachineId, aspect: number): number {
+  const eye = idlePose(aspect).position;
+  const center = machineScreenTarget(machine).center;
+  const bearing = Math.atan2(center[0] - eye[0], -(center[2] - eye[2]));
+  return Math.min(CONFIG_LOOK.maxYaw, Math.max(-CONFIG_LOOK.maxYaw, bearing));
 }
 
 /**
@@ -138,13 +177,15 @@ export function screenFillPose(target: ScreenTarget, aspect: number): CameraPose
  * A point on the flight: the eye follows a curve that bows up and to the side, the look-at point
  * and the up vector blend smoothly, and the field of view narrows. The motion is eased, so it
  * starts and ends gently. t = 0 is exactly the idle pose and t = 1 exactly the screen-filling pose.
+ * Played backwards (t from 1 to 0) it is the way back out of the screen.
  * @param target - The screen rectangle to fly to.
  * @param aspect - Viewport width divided by height.
  * @param t - Linear progress from 0 to 1 (it is eased inside).
+ * @param from - Where the flight starts. Defaults to the straight-ahead idle pose; pass the turned
+ *   idle pose when the player was looking around, so the flight starts from what they saw.
  * @returns The camera pose at that moment.
  */
-export function flightPose(target: ScreenTarget, aspect: number, t: number): CameraPose {
-  const from = idlePose(aspect);
+export function flightPose(target: ScreenTarget, aspect: number, t: number, from: CameraPose = idlePose(aspect)): CameraPose {
   const to = screenFillPose(target, aspect);
   const u = easeInOutCubic(t);
   // Quadratic Bezier through a control point lifted above the straight line.

@@ -21,9 +21,11 @@ import { buildCrowd } from './people';
 import { buildProps } from './props';
 import { bulbStripTexture, glareTexture, shaftTexture, sideArtTexture, SIDE_ART_VARIANTS } from './art';
 import { createKit } from './kit';
-import { rowSlot } from './layout';
+import { machinePlacement, rowSlot } from './layout';
 import { addGlow, buildClawMachine, buildHeroCabinet, buildHiScoreMachine, buildTwoStickCabinet } from './machines';
 import type { MachineAssets } from './machines';
+import { buildKioskMachine, buildOnlineCabinet } from './machinesExtra';
+import { machineMarqueeTexture, machineScreenSize, paintMachineScreen } from './screens';
 import { pickMachine, toNdc } from './pick';
 import { isLowPower } from './webgl';
 import { addRows, buildCabinetRows } from './rows';
@@ -32,18 +34,16 @@ import {
   FONT_SIGN,
   carpetTexture,
   ceilingTexture,
-  duelScreenTexture,
   glowTexture,
   haloTexture,
-  hiScoreTexture,
   makeDrawing,
   marqueeTexture,
   marqueeArtTexture,
-  paintScreen,
   sunWallTexture,
   toTexture,
   wallTexture,
 } from './textures';
+import { MACHINE_IDS } from './types';
 import type { CameraPose, MachineId, PickHit, RoomLabels, RoomRenderer, RoomRendererOptions, ScreenContent } from './types';
 
 const C = ROOM_CONFIG.colors;
@@ -175,54 +175,81 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   const mergedGeometries: BufferGeometry[] = [];
   const machines = new Group();
   scene.add(machines);
-  const screenDrawing = makeDrawing(ROOM_CONFIG.textures.screenW, ROOM_CONFIG.textures.screenH);
-  const screenTexture = kit.own(toTexture(screenDrawing.canvas));
-  const screenMat = kit.textured(screenTexture, { fog: false });
-  let content: ScreenContent = { kind: 'attract' };
-  let screenKey = '';
-  const marqueeMat = labelled((l, d) => marqueeTexture(l.marquee, d), false);
-  const hiScoreMat = labelled((l, d) => hiScoreTexture(l.signHiScore, d), false);
-  const duelMat = kit.textured(kit.own(duelScreenTexture()), { fog: false });
+  /** One machine's live screen: its canvas, texture and what it shows. */
+  interface Surface {
+    readonly canvas: HTMLCanvasElement;
+    readonly texture: CanvasTexture;
+    readonly material: MeshBasicMaterial;
+    content: ScreenContent;
+    key: string;
+  }
+  const surfaces = {} as Record<MachineId, Surface>;
+  for (const id of MACHINE_IDS) {
+    const size = machineScreenSize(id);
+    const drawing = makeDrawing(size.w, size.h);
+    const texture = kit.own(toTexture(drawing.canvas));
+    surfaces[id] = { canvas: drawing.canvas, texture, material: kit.textured(texture, { fog: false }), content: { kind: 'attract' }, key: '' };
+  }
+  const marqueeAspect: Record<Exclude<MachineId, 'hero'>, number> = { twoStick: 1.22 / 0.27, online: 1.22 / 0.28, hiScore: 1.02 / 0.3, kiosk: 0.8 / 0.28 };
+  const heroMarquee = labelled((l, d) => marqueeTexture(l.marquee, d), false);
+  const marquees = {} as Record<Exclude<MachineId, 'hero'>, MeshBasicMaterial>;
+  for (const id of ['twoStick', 'online', 'hiScore', 'kiosk'] as const) {
+    marquees[id] = labelled((l, d) => machineMarqueeTexture(id, l.machines[id], d, marqueeAspect[id]), false);
+  }
+  /** Floor pools and screen halos that pulse to say "tap me", by machine. */
+  const pools = {} as Record<MachineId, { readonly pool: MeshBasicMaterial; readonly halo: MeshBasicMaterial; readonly poolBase: number; readonly haloBase: number }>;
+  let focused: MachineId | null = null;
 
   /**
-   * Adds a machine to the room.
+   * Adds a machine to the room, with its screen halo and its floor glow.
    * @param group - The built machine.
-   * @param x - Floor position x.
-   * @param z - Floor position z.
-   * @param turn - Rotation about the vertical axis.
+   * @param id - Which machine it is.
    * @param poolColor - Colour of the light it throws on the carpet.
    * @returns Nothing.
    */
-  function place(group: Group, x: number, z: number, turn: number, poolColor: string): void {
+  function place(group: Group, id: MachineId, poolColor: string): void {
+    const { x, z, turn } = machinePlacement(id);
     group.position.set(x, 0, z);
     group.rotation.y = turn;
+    // Each machine gets its own pool and halo material (the opacity differs by a hair) so they pulse independently.
+    const index = MACHINE_IDS.indexOf(id);
+    const screen = ROOM_CONFIG.screens[id];
+    const [cx, cy, cz] = screen.center;
+    const ny = Math.sin(screen.tiltUp);
+    const nz = Math.cos(screen.tiltUp);
+    const halo = kit.plane(screen.width / 0.56, screen.height / 0.56, kit.textured(assets.halo, { additive: true, opacity: 0.8 + index * 0.001, color: poolColor, fog: false }));
+    halo.userData.noPick = true;
+    halo.renderOrder = 5;
+    halo.position.set(cx, cy + ny * 0.02, cz + nz * 0.02);
+    halo.rotation.x = -screen.tiltUp;
+    group.add(halo);
     mergedGeometries.push(...mergeStatic(group));
     machines.add(group);
-    const pool = addGlow(scene, assets, poolColor, 3, 2.6, 0.5);
+    const pool = addGlow(scene, assets, poolColor, 3, 2.6, 0.5 + index * 0.001);
     pool.rotation.x = -Math.PI / 2;
     pool.position.set(x + Math.sin(turn) * 1.2, 0.014, z + Math.cos(turn) * 1.2);
+    pools[id] = { pool: pool.material as MeshBasicMaterial, halo: halo.material as MeshBasicMaterial, poolBase: 0.5 + index * 0.001, haloBase: 0.8 + index * 0.001 };
   }
 
-  /**
-   * Places a hand-built machine in its wall slot, facing the aisle.
-   * @param group - The built machine.
-   * @param slot - Which slot it takes.
-   * @param slot.side - -1 for the left wall, 1 for the right.
-   * @param slot.slot - Slot number counted from the doorway end.
-   * @param poolColor - Colour of its floor glow.
-   * @returns Nothing.
-   */
-  function placeInRow(group: Group, slot: { readonly side: number; readonly slot: number }, poolColor: string): void {
-    const [x, z] = rowSlot(slot.side, slot.slot);
-    place(group, x, z, -slot.side * (Math.PI / 2), poolColor);
+  place(buildHeroCabinet(assets, heroMarquee, surfaces.hero.material), 'hero', C.mint);
+  place(buildTwoStickCabinet(assets, surfaces.twoStick.material, marquees.twoStick), 'twoStick', C.cobalt);
+  place(buildOnlineCabinet(assets, surfaces.online.material, marquees.online), 'online', C.teal);
+  place(buildHiScoreMachine(assets, surfaces.hiScore.material, marquees.hiScore), 'hiScore', C.gold);
+  place(buildKioskMachine(assets, surfaces.kiosk.material, marquees.kiosk), 'kiosk', C.orange);
+  // The claw machine is scenery: it is not a destination, so a tap passes through it.
+  {
+    const claw = buildClawMachine(assets);
+    const spot = ROOM_CONFIG.specials.claw;
+    const [clawX, clawZ] = rowSlot(spot.side, spot.slot);
+    claw.position.set(clawX, 0, clawZ);
+    claw.rotation.y = -spot.side * (Math.PI / 2);
+    mergedGeometries.push(...mergeStatic(claw));
+    machines.add(claw);
+    const clawPool = addGlow(scene, assets, C.cherryGlow, 3, 2.6, 0.5);
+    clawPool.rotation.x = -Math.PI / 2;
+    clawPool.position.set(clawX - spot.side * 1.2, 0.014, clawZ);
   }
-
   const [heroX, , heroZ] = ROOM_CONFIG.heroPosition;
-  place(buildHeroCabinet(assets, marqueeMat, screenMat), heroX, heroZ, 0, C.mint);
-  const sp = ROOM_CONFIG.specials;
-  placeInRow(buildTwoStickCabinet(assets, duelMat, '#1E2A8A', C.cobalt, 'twoStick'), sp.twoStick, C.cobalt);
-  placeInRow(buildHiScoreMachine(assets, hiScoreMat), sp.hiScore, C.gold);
-  placeInRow(buildClawMachine(assets), sp.claw, C.cherryGlow);
   const bulbs = kit.own(bulbStripTexture());
   const sideArt = Array.from({ length: SIDE_ART_VARIANTS }, (_, v) => kit.own(sideArtTexture(v)));
   const rows = buildCabinetRows({ games: screens.textures, sideArt, marqueeArt: kit.own(marqueeArtTexture()), bulbs, glare: assets.glare, glow: assets.glow });
@@ -312,18 +339,45 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   }
 
   /**
-   * Redraws the hero CRT when its content (or the blink phase) changed.
+   * Redraws every machine screen whose content (or blink phase) changed. Screens that are only
+   * resting blink out of step with each other, and not at all on a low-power device, so the
+   * repaints never arrive in one burst.
    * @param now - Clock in milliseconds.
    * @returns Nothing.
    */
-  function refreshScreen(now: number): void {
-    const blink = options.reducedMotion ? 0 : Math.floor(now / 450) % 2;
-    const progress = content.kind === 'loading' ? Math.round(content.progress * 64) : 0;
-    const key = `${content.kind}:${progress}:${blink}:${dir}`;
-    if (key === screenKey) return;
-    screenKey = key;
-    paintScreen(screenDrawing.canvas, content, labels, dir, options.reducedMotion ? 0 : now);
-    screenTexture.needsUpdate = true;
+  function refreshScreens(now: number): void {
+    MACHINE_IDS.forEach((id, index) => {
+      const surface = surfaces[id];
+      const { content } = surface;
+      const still = options.reducedMotion || (lite && content.kind === 'attract' && id !== focused);
+      const phase = still ? 0 : Math.floor((now + index * 130) / 450) % 2;
+      let progress = 0;
+      if (content.kind === 'loading') progress = Math.round(content.progress * 64);
+      else if (content.kind === 'powerOff') progress = Math.round(content.progress * 48);
+      const blinkPart = content.kind === 'loading' || content.kind === 'ready' || content.kind === 'powerOff' ? 0 : phase;
+      const key = `${content.kind}:${progress}:${blinkPart}:${dir}`;
+      if (key === surface.key) return;
+      surface.key = key;
+      paintMachineScreen(surface.canvas, id, content, labels, dir, still ? 0 : now + index * 130);
+      surface.texture.needsUpdate = true;
+    });
+  }
+
+  /**
+   * Pulses the glow under and around every machine, and lights the focused one harder.
+   * @param seconds - Clock in seconds.
+   * @returns Nothing.
+   */
+  function pulseMachines(seconds: number): void {
+    const { amount, speed, focusBoost } = ROOM_CONFIG.pulse;
+    MACHINE_IDS.forEach((id, index) => {
+      const entry = pools[id];
+      const wave = options.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(seconds * speed + index * 1.3);
+      const level = 1 - amount + amount * wave * 2;
+      const boost = id === focused ? focusBoost : 1;
+      entry.pool.opacity = Math.min(1, entry.poolBase * level * boost);
+      entry.halo.opacity = Math.min(1, entry.haloBase * level * boost);
+    });
   }
 
   /**
@@ -352,7 +406,8 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
       const buzz = 0.82 + 0.18 * hash(Math.floor(seconds * 24));
       for (const g of stripGlows) g.opacity = 0.55 * buzz;
     }
-    refreshScreen(now);
+    refreshScreens(now);
+    pulseMachines(seconds);
     applyCamera(seconds);
     renderer.render(scene, camera);
     lastCalls = renderer.info.render.calls;
@@ -379,31 +434,122 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
   }
 
   /**
-   * Turns a click into a machine using the pure pick function.
-   * @param event - The click.
-   * @returns Nothing.
+   * Finds the machine under a screen position using the pure pick function.
+   * @param clientX - Pointer x in CSS pixels.
+   * @param clientY - Pointer y in CSS pixels.
+   * @returns The machine, or null.
    */
-  function handleClick(event: MouseEvent): void {
+  function machineAt(clientX: number, clientY: number): MachineId | null {
     const rect = canvas.getBoundingClientRect();
-    const ndc = toNdc(event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height);
-    if (!ndc) return;
+    const ndc = toNdc(clientX - rect.left, clientY - rect.top, rect.width, rect.height);
+    if (!ndc) return null;
     pointer.set(ndc[0], ndc[1]);
     raycaster.setFromCamera(pointer, camera);
     const hits: PickHit[] = raycaster.intersectObjects(machines.children, true).map((hit: Intersection<Object3D>) => ({
       distance: hit.distance,
       machine: (hit.object.userData.machine as MachineId | undefined) ?? null,
     }));
-    const machine = pickMachine(hits);
+    return pickMachine(hits);
+  }
+
+  /** The pointer that is down, if any: where it started and how it has moved. */
+  let gesture: { id: number; x0: number; y0: number; lastX: number; lastT: number; velocity: number; dragging: boolean } | null = null;
+  let hovered: MachineId | null = null;
+
+  /**
+   * Starts tracking a press. A press that turns into a drag looks around; one that does not is a tap.
+   * @param event - The pointer event.
+   * @returns Nothing.
+   */
+  function onPointerDown(event: PointerEvent): void {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    gesture = { id: event.pointerId, x0: event.clientX, y0: event.clientY, lastX: event.clientX, lastT: event.timeStamp, velocity: 0, dragging: false };
+    try {
+      canvas.setPointerCapture(event.pointerId);
+    } catch {
+      // Capture is a nicety (the drag keeps working when the finger leaves the canvas).
+    }
+  }
+
+  /**
+   * Follows a drag (looking around) or, for a mouse with no button down, hovers machines.
+   * @param event - The pointer event.
+   * @returns Nothing.
+   */
+  function onPointerMove(event: PointerEvent): void {
+    if (!gesture) {
+      if (event.pointerType !== 'mouse') return;
+      const next = machineAt(event.clientX, event.clientY);
+      if (next !== hovered) {
+        hovered = next;
+        canvas.style.cursor = next ? 'pointer' : 'default';
+        options.onHover(next);
+      }
+      return;
+    }
+    if (event.pointerId !== gesture.id) return;
+    if (!gesture.dragging && Math.hypot(event.clientX - gesture.x0, event.clientY - gesture.y0) > ROOM_CONFIG.gesture.dragThresholdPx) gesture.dragging = true;
+    if (!gesture.dragging) return;
+    const dx = event.clientX - gesture.lastX;
+    const dt = Math.max(1, event.timeStamp - gesture.lastT);
+    gesture.velocity = gesture.velocity * 0.6 + (dx / dt) * 0.4;
+    gesture.lastX = event.clientX;
+    gesture.lastT = event.timeStamp;
+    options.onDrag(dx, canvas.clientWidth);
+  }
+
+  /**
+   * Ends a press: a drag hands its release speed to the inertia, a tap picks a machine.
+   * @param event - The pointer event.
+   * @returns Nothing.
+   */
+  function onPointerUp(event: PointerEvent): void {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    const ended = gesture;
+    gesture = null;
+    if (ended.dragging) {
+      // A finger that rested before lifting should not fling.
+      options.onDragEnd(event.timeStamp - ended.lastT > 90 ? 0 : ended.velocity);
+      return;
+    }
+    const machine = machineAt(event.clientX, event.clientY);
     if (machine) options.onPick(machine);
   }
-  canvas.addEventListener('click', handleClick);
+
+  /**
+   * Abandons a press the system took away (a call, a gesture of the browser).
+   * @param event - The pointer event.
+   * @returns Nothing.
+   */
+  function onPointerCancel(event: PointerEvent): void {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    if (gesture.dragging) options.onDragEnd(0);
+    gesture = null;
+  }
+
+  /**
+   * Clears the hover when the mouse leaves the room.
+   * @returns Nothing.
+   */
+  function onPointerLeave(): void {
+    if (hovered !== null) {
+      hovered = null;
+      canvas.style.cursor = 'default';
+      options.onHover(null);
+    }
+  }
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', onPointerCancel);
+  canvas.addEventListener('pointerleave', onPointerLeave);
 
   /**
    * Loads the fonts that the given strings need (Hebrew lives in its own font subset), then redraws every label.
    * @returns Nothing.
    */
   function refreshLabels(): void {
-    const text = Object.values(labels).join(' ');
+    const text = [labels.marquee, labels.attract, labels.insertCoin, labels.loading, labels.ready, ...Object.values(labels.machines)].join(' ');
     /**
      * Redraws every label texture with the current strings.
      * @returns Nothing.
@@ -417,7 +563,7 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
         slot.texture.dispose();
         slot.texture = next;
       }
-      screenKey = '';
+      for (const id of MACHINE_IDS) surfaces[id].key = '';
       requestFrame();
     }
     if (document.fonts) {
@@ -437,8 +583,12 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
       sway = swayAmount;
       requestFrame();
     },
-    setScreen: (next) => {
-      content = next;
+    setScreen: (machine, next) => {
+      surfaces[machine].content = next;
+      requestFrame();
+    },
+    setFocus: (machine) => {
+      focused = machine;
       requestFrame();
     },
     setLabels: (nextLabels, nextDir) => {
@@ -455,7 +605,11 @@ export function createRoomRenderer(canvas: HTMLCanvasElement, options: RoomRende
     dispose: () => {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
-      canvas.removeEventListener('click', handleClick);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerCancel);
+      canvas.removeEventListener('pointerleave', onPointerLeave);
       kit.dispose();
       floorMat.dispose();
       for (const g of [...mergedGeometries, ...props.merged]) g.dispose();
