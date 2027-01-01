@@ -153,7 +153,7 @@ describe('useOnlineController', () => {
   });
 
   it('reports the outcome of a finished match and allows no action', () => {
-    const snap = snapshotFor(matchAfter('none'), 'p1', { phase: 'finished', result: { winner: 'p1', reason: 'forfeit' } });
+    const snap = snapshotFor(matchAfter('none'), 'p1', { phase: 'finished', result: { winner: 'p1', reason: 'forfeit', leaver: { player: 'p2', name: 'Dana' } } });
     const { hook, sent } = setup(snap);
     expect(hook.result.current.canAct).toBe(false);
     act(() => hook.result.current.tapCell({ row: 0, col: 0 }));

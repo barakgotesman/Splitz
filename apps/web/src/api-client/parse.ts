@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EMOTE_IDS, settingsSchema } from '@splitz/shared';
+import { BLOB_IDS, BOARD_IDS, EMOTE_IDS, MODIFIER_IDS, settingsSchema } from '@splitz/shared';
 import type { MatchView, RoomErrorCode, RoomSnapshot } from '@splitz/shared';
 import type { EmoteEvent } from './types';
 
@@ -16,6 +16,7 @@ const ROOM_ERROR_CODES: readonly RoomErrorCode[] = [
   'invalid_action',
   'invalid_emote',
   'emote_too_fast',
+  'blob_taken',
   'invalid_request',
 ];
 
@@ -30,13 +31,24 @@ const snapshotSchema = z.object({
   phase: z.enum(['lobby', 'playing', 'finished']),
   settings: settingsSchema,
   players: z.array(
-    z.object({ player: playerSchema, name: z.string(), connected: z.boolean(), isHost: z.boolean() }),
+    z.object({
+      player: playerSchema,
+      name: z.string(),
+      connected: z.boolean(),
+      isHost: z.boolean(),
+      blob: z.enum(BLOB_IDS),
+    }),
   ),
   you: z.object({ player: playerSchema, isHost: z.boolean() }),
   view: z.custom<MatchView>((v) => typeof v === 'object' && v !== null).nullable(),
   result: z
-    .object({ winner: z.union([playerSchema, z.literal('draw')]), reason: z.enum(['normal', 'forfeit', 'timeout']) })
+    .object({
+      winner: z.union([playerSchema, z.literal('draw')]),
+      reason: z.enum(['normal', 'forfeit', 'timeout']),
+      leaver: z.object({ player: playerSchema, name: z.string() }).nullable(),
+    })
     .nullable(),
+  resolved: z.object({ board: z.enum(BOARD_IDS), modifier: z.enum(MODIFIER_IDS) }).nullable(),
 });
 
 const okSchema = z.object({ ok: z.literal(true) });

@@ -1,6 +1,6 @@
-import type { ModifierId, Player, RoomSnapshot } from '@splitz/shared';
+import type { BoardId, ModifierId, Player, RoomSnapshot } from '@splitz/shared';
 import type { Translate } from '../game/labels';
-import { seatLabels } from '../game/labels';
+import { isolate, seatLabels } from '../game/labels';
 import type { Scores } from '../game/viewModel';
 import { onlineSeats } from './onlineView';
 
@@ -22,6 +22,8 @@ export interface OnlineResultView {
   readonly tone: ResultTone;
   readonly title: string;
   readonly subtitle: string;
+  /** The board the match was played on (resolved, never `random`), or null when the server did not say. */
+  readonly board: BoardId | null;
   readonly modifier: ModifierId;
   readonly seats: readonly OnlineSeatResult[];
 }
@@ -48,14 +50,19 @@ export function buildOnlineResult(snapshot: RoomSnapshot, scores: Scores, t: Tra
     title = t(winner === me ? 'result.title.win' : 'result.title.lose');
     subtitle = t(winner === me ? 'result.sub.win' : 'result.sub.lose', { name: labels[winner].sentence });
   }
-  if (result?.reason === 'forfeit') subtitle = t('online.game.result.forfeit');
-  if (result?.reason === 'timeout') subtitle = t(winner === me ? 'online.game.result.timeout' : 'online.game.result.timeoutYou');
+  // The seat of whoever left is gone, so the result carries their name; fall back to the role text.
+  const leaverName = result?.leaver ? isolate(result.leaver.name) : t('online.game.result.someone');
+  if (result?.reason === 'forfeit') subtitle = t('online.game.result.forfeit', { name: leaverName });
+  if (result?.reason === 'timeout') {
+    subtitle = t(winner === me ? 'online.game.result.timeout' : 'online.game.result.timeoutYou', { name: leaverName });
+  }
 
   return {
     tone,
     title,
     subtitle,
-    modifier: snapshot.view?.modifier ?? 'none',
+    board: snapshot.resolved?.board ?? null,
+    modifier: snapshot.resolved?.modifier ?? snapshot.view?.modifier ?? 'none',
     seats: (['p1', 'p2'] as const).map((seat) => ({
       seat,
       label: labels[seat].title,

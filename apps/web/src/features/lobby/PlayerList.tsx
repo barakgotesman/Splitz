@@ -1,7 +1,7 @@
 import type { RoomSnapshot } from '@splitz/shared';
 import { BlobIcon, Icon } from '../../components';
 import { useI18n } from '../../i18n';
-import { LOBBY_CONFIG, SEAT_BLOBS } from './config';
+import { LOBBY_CONFIG } from './config';
 
 /**
  * The two seats of the room as in the Stitch lobby: a filled card per player (name in `<bdi>`, host
@@ -45,7 +45,7 @@ export function PlayerList({ snapshot }: { snapshot: RoomSnapshot }) {
               }`}
             >
               <span className="flex items-center gap-gutter-sm min-w-0">
-                <BlobIcon blob={SEAT_BLOBS[seat]} size={32} />
+                <BlobIcon blob={player.blob} size={32} />
                 <span className="flex flex-col min-w-0">
                   <span className="font-title text-title-md text-on-surface truncate">
                     <bdi>{player.name}</bdi>

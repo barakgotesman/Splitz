@@ -92,7 +92,7 @@ describe('JoinRoomScreen', () => {
     type(/arcade name/i, '  Sam  ');
     fireEvent.click(screen.getByRole('button', { name: /join arena/i }));
     await waitFor(() => expect(screen.getByText('LOBBY PAGE')).toBeTruthy());
-    expect(socket.sent[0]).toEqual({ event: 'room:join', payload: { code: 'ABCDE', name: 'Sam' } });
+    expect(socket.sent[0]).toEqual({ event: 'room:join', payload: { code: 'ABCDE', name: 'Sam', blob: 'goop' } });
     expect(loadRoomSession()?.token).toBe('tok');
   });
 
@@ -163,7 +163,7 @@ describe('JoinRoomScreen', () => {
     type(/arcade name/i, 'Sam');
     fireEvent.click(screen.getByRole('button', { name: /host a room/i }));
     await waitFor(() => expect(screen.getByText('LOBBY PAGE')).toBeTruthy());
-    expect(socket.sent[0]).toEqual({ event: 'room:create', payload: { name: 'Sam' } });
+    expect(socket.sent[0]).toEqual({ event: 'room:create', payload: { name: 'Sam', blob: 'goop' } });
   });
 
   it('never asks for a code in host mode', async () => {
