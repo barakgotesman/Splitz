@@ -1,0 +1,197 @@
+# CLAUDE.md
+
+Working title: **Splitz**. An Ataxx-based two-player arcade game where every match has one modifier.
+The visual design lives in Google Stitch (see **Design** below). Experience, motion and audio notes live in `design.md`. Read both before making decisions.
+
+## Product
+
+- Languages: English (LTR) and Hebrew (RTL), see **Languages**. Mobile first, then desktop.
+- Modes:
+  - 1 player vs computer (Easy, Medium, Hard)
+  - 2 players on the same device
+  - Online multiplayer with a room code or invite URL
+- Every match has exactly **one modifier**, picked in setup or at random (default: random).
+
+## Languages
+
+- Two locales: `en` and `he`. Files in `apps/web/src/i18n/locales/<lang>.json`.
+- No user-facing text in components or logic: every string comes from a locale key, including How to Play, emotes, errors and screen-reader labels.
+- Default: the saved choice, else the browser language (`he` gives Hebrew), else English. A language switch is on Home and is remembered.
+- Set `lang` and `dir` on `<html>`. Use logical CSS properties (Tailwind `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`), not left/right.
+- The board and its coordinates **never mirror**: both languages see the same squares. This matters online, where players may use different languages.
+- Each player sees their own language. The server and engine send codes and keys, never display text.
+- Fonts must cover Hebrew as well as Latin. Player names may be in either language; isolate them with `<bdi>`.
+- Room codes stay Latin and LTR.
+- A test checks that `en` and `he` have the same keys.
+
+## Design
+
+- Use the **Stitch MCP server** for all visual design. The Stitch project is **"SPLITZ Arcade Strategy Game"**.
+- Before building or changing any screen, fetch that screen from Stitch and follow it. Do not design from memory.
+- Take the palette, typography, spacing and components from Stitch into the Tailwind theme.
+- Where `design.md` disagrees with Stitch on visuals, Stitch wins.
+- If the MCP server is not connected, the project is not found, or a screen is missing, stop and ask. Do not invent a replacement.
+
+## Stack
+
+- TypeScript (strict, no `any`), React, React DOM, Vite, Tailwind CSS
+- three.js (plain, no react-three-fiber), orthographic camera, 2D gameplay
+- Server: Node + Socket.IO, deployed on Railway
+- Zod for validation, Vitest for unit tests, Playwright (mobile viewport) for E2E
+- Python 3 for sound generation (dev tool only)
+- npm workspaces
+
+Do not add dependencies without a clear reason.
+
+## Structure
+
+```text
+apps/web/src/
+  app/            shell and routes only
+  components/     shared presentational UI
+  features/       home, how-to-play, setup, game, lobby, scoreboard
+  rendering/      three.js board, pieces, effects (no rules)
+  api-client/     the ONLY place that opens a socket
+  storage/        the ONLY place that touches localStorage/sessionStorage
+  services/       audio player
+  i18n/           setup and locales/en.json, he.json
+  workers/        AI web worker
+apps/web/public/sounds/   generated .wav files
+apps/server/src/
+  sockets/        parse and validate events, call services
+  services/       rooms, match flow
+  config/         env loading, fails fast
+  server.ts       wiring only; also serves the built web app
+packages/shared/src/
+  engine/         rules, modifiers, AI, boards (pure)
+  protocol/       Zod schemas and types for socket events
+tools/sounds/     generate.py
+```
+
+## Code rules
+
+- Logic and UI never share a file.
+- `engine/` is pure and immutable: no React, DOM, three.js, sockets or storage. Randomness comes from a seeded RNG passed in.
+- The same engine runs on client and server. Never duplicate a rule.
+- `rendering/` draws state and reports which cell was tapped. It never decides legality.
+- A hook used by one feature stays in that feature's folder.
+- **Every** function, component and hook has JSDoc (`@param`, `@returns`, `@throws` where relevant). Comment the *why* on non-trivial blocks.
+- Tunables (timers, AI depth, modifier numbers) are defined once in a config module.
+
+## Base rules
+
+- 7x7 grid. Walls are permanent and cannot be occupied.
+- Start: player 1 on top-left and bottom-right, player 2 on top-right and bottom-left. Player 1 moves first.
+- A move goes to an empty square:
+  - **Split**: distance 1 (including diagonals). The original stays.
+  - **Jump**: distance exactly 2 (the outer ring of the 5x5 area). The original leaves. Jumps pass over pieces and walls.
+- All enemy pieces adjacent (8 directions) to the destination change owner.
+- A player with no legal move passes.
+- The match ends when there are no empty squares, a player has no pieces, neither player can move, or 100 consecutive turns pass without a split. Most pieces wins; equal is a draw.
+
+## Modifiers
+
+### 1. Secret Moves
+Both players choose from the same position, then both moves are revealed.
+- Same destination: neither move happens and that square becomes a wall.
+- Otherwise place both moves, then convert from that snapshot. The two newly placed pieces cannot convert each other.
+- A player with no legal move submits nothing.
+- The 100-turn limit counts rounds here.
+- Same device: show a "pass the device" screen between choices.
+
+### 2. Shifting Floor
+- Every 6 turns, one empty square becomes a wall and one added or original wall (if any) opens.
+- Both squares are marked one full turn in advance. A marked square that gets occupied before collapsing is spared.
+
+### 3. Power Cards
+Each player gets one of each per match, at most one card per turn:
+- **Shield**: choose your piece; it cannot be converted during the opponent's next turn.
+- **Block**: turn an empty square into a wall.
+- **Double**: after your move, make one extra split (no jump).
+
+Shield and Block are played before the move and do not end the turn.
+
+### 4. Fog
+- A player sees only squares within distance 2 of their own pieces, plus the walls.
+- Online: the server sends each client only its visible state. Never hide it only in the UI.
+- Same device: "pass the device" screen between turns.
+
+## AI
+
+- Runs in a web worker; the UI never freezes.
+- Easy: greedy with randomness. Medium: alpha-beta depth 2. Hard: iterative deepening, up to depth 4, 1 second budget.
+- The AI gets only what a human would see: no peeking at secret moves or through fog.
+- Secret Moves: score each move against the opponent's strongest likely replies. Power Cards: simple heuristics per card.
+
+## Boards
+
+Five layouts (`#` = wall), each mirrored left-right and top-bottom for fairness. Setup offers each one or random.
+
+```text
+Open Floor   Four Pillars   The Cross    Diamond      Gates
+.......      .......        .......      .......      ...#...
+.......      .......        ...#...      ...#...      ...#...
+.......      ..#.#..        ...#...      .......      .......
+.......      .......        .##.##.      .#.#.#.      #.....#
+.......      ..#.#..        ...#...      .......      .......
+.......      .......        ...#...      ...#...      ...#...
+.......      .......        .......      .......      ...#...
+```
+
+A unit test checks symmetry and that every open square is reachable.
+
+## Pages
+
+1. **Home**: new game, join room, how to play, scoreboard, sound toggle.
+2. **How to Play**: base rules and all four modifiers, each with a small animated example.
+3. **Setup**
+   - vs computer: your blob (see `design.md`), difficulty, board, modifier
+   - 2 players: both names (1–12 characters) and blobs (must differ), board, modifier
+4. **Game**
+5. **Lobby**: room code, copy invite link, player list, host settings, Start button (host only).
+6. **Scoreboard**: vs-computer results only.
+
+## Scoreboard
+
+- localStorage, behind `storage/`, with a schema version and Zod validation. Corrupt data resets to empty without crashing.
+- Stores wins, losses and draws per difficulty, plus the last 20 matches (date, difficulty, board, modifier, score).
+- Includes a "Clear results" action with confirmation.
+
+## Multiplayer
+
+- Room code: 5 characters, no lookalikes (0/O, 1/I). Invite URL: `/room/CODE`.
+- The server is authoritative: it validates every move with the shared engine.
+- Only the host can change settings and start. Start needs 2 players. A third visitor gets "Room is full".
+- Reconnect: a token in sessionStorage holds the seat for 60 seconds, then the opponent wins.
+- If the host leaves the lobby, the other player becomes host.
+- Emotes: a fixed set of 6 (no free text), at most 1 per 2 seconds, enforced on the server.
+- Validate every incoming event with Zod. Names are rendered as text only.
+- Rooms live in memory: no database, one instance. A restart ends open rooms. Idle rooms expire after 30 minutes.
+
+## Deployment (Railway)
+
+One service: the Node server serves the built web app and the Socket.IO endpoint, so there is one URL and no CORS setup. Reads `PORT`; exposes `/health`. Keep `.env.example` current.
+
+## Sounds
+
+`tools/sounds/generate.py` (numpy + `wave`) synthesizes **all** sounds with a fixed seed into `apps/web/public/sounds/`. No downloaded audio. List and character: see `design.md`. Audio starts only after the first tap; mute is remembered.
+
+## Phases
+
+Finish and verify each before the next.
+1. Workspaces, tooling, engine with base rules and boards, tests
+2. Board rendering, 2-player local
+3. AI and scoreboard
+4. Modifiers, one at a time
+5. Server, lobby, emotes
+6. Sounds, effects, How to Play
+7. E2E on mobile, Railway deploy
+
+After each phase run typecheck, lint, tests and build, and report anything not run.
+
+## Git
+
+- **Commit every feature** once it is finished and typecheck, lint, tests and build pass. One feature per commit; do not bundle features or commit broken work.
+- **Never push unless Barak explicitly asks.**
+- No AI attribution in commits or PRs.
+- Commits have a clear summary and a body explaining what changed and why.
