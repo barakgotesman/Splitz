@@ -1,12 +1,12 @@
 import { Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { ComingSoon } from '../features/ComingSoon';
 import { GameScreen } from '../features/game';
 import { HomeScreen } from '../features/home';
 import { HowToPlayLazy } from '../features/how-to-play';
 import { JoinLazy } from '../features/join';
 import { LobbyScreen } from '../features/lobby';
-import { CLASSIC_PATH, RoomLayout } from '../features/menu3d';
+import { CLASSIC_PATH, RoomLayout, RoomRedirect } from '../features/menu3d';
 import { OnlineGameScreen } from '../features/online-game';
 import { ResultScreen } from '../features/result';
 import { ScoreboardLazy } from '../features/scoreboard';
@@ -30,7 +30,7 @@ export function AppRoutes() {
         <Route path="/scoreboard" element={<Suspense fallback={null}><ScoreboardLazy /></Suspense>} />
       </Route>
       <Route path={CLASSIC_PATH} element={<HomeScreen />} />
-      <Route path="/room" element={<Navigate to="/" replace />} />
+      <Route path="/room" element={<RoomRedirect />} />
       <Route path="/room/:code" element={<Suspense fallback={null}><JoinLazy /></Suspense>} />
       <Route path="/game" element={<GameScreen />} />
       <Route path="/result" element={<ResultScreen />} />

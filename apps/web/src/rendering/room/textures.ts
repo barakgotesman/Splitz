@@ -17,6 +17,18 @@ interface Drawing {
   readonly h: number;
 }
 
+/** The biggest canvas the room may draw, set once from the graphics card's limits. */
+let sizeLimit = 4096;
+
+/**
+ * Sets the biggest canvas texture the room may make (from the device's MAX_TEXTURE_SIZE).
+ * @param limit - The limit in pixels.
+ * @returns Nothing.
+ */
+export function setTextureSizeLimit(limit: number): void {
+  sizeLimit = limit;
+}
+
 /**
  * Creates a canvas with a 2D context.
  * @param w - Width in pixels.
@@ -26,11 +38,13 @@ interface Drawing {
  */
 export function makeDrawing(w: number, h: number): Drawing {
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  // A device with small textures gets the same picture at a smaller size (never larger than the limit).
+  const shrink = Math.min(1, sizeLimit / Math.max(w, h));
+  canvas.width = Math.max(1, Math.round(w * shrink));
+  canvas.height = Math.max(1, Math.round(h * shrink));
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas is not available');
-  return { canvas, ctx, w, h };
+  return { canvas, ctx, w: canvas.width, h: canvas.height };
 }
 
 /**
